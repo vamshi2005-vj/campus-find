@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/campus_find?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
+  ai:
+    model:
+      chat: ${AI_CHAT_MODEL:none}
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: ${GEMINI_MODEL:gemini-2.5-flash}
+
+campusfind:
+  jwt-secret: ${JWT_SECRET:campusfind-development-secret-change-before-production-2026}
+  allowed-email-domain: ${ALLOWED_EMAIL_DOMAIN:}
+  storage-dir: ${STORAGE_DIR:./storage}
+  max-failed-claim-attempts: ${MAX_CLAIM_ATTEMPTS:3}
+  mail-from: ${MAIL_FROM:}
+
+server:
+  port: ${SERVER_PORT:8080}

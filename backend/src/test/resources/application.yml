@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:campusfind_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  ai:
+    model:
+      chat: none
+
+campusfind:
+  jwt-secret: test-secret-that-is-long-enough-for-hmac-key
+  allowed-email-domain:
+  storage-dir: ./target/test-storage
+  max-failed-claim-attempts: 3

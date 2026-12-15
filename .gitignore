@@ -1,0 +1,6 @@
+.env
+apache-maven-*/
+backend/storage/
+backend/target/
+frontend/node_modules/
+frontend/dist/

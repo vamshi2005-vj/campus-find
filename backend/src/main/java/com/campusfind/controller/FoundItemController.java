@@ -1,0 +1,89 @@
+package com.campusfind.controller;
+
+import com.campusfind.dto.FoundItemDtos.PublicFoundItem;
+import com.campusfind.dto.FoundItemDtos.FoundItemDetail;
+import com.campusfind.entity.*;
+import com.campusfind.service.FoundItemService;
+import com.campusfind.service.MatchingService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.Instant;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/found-items")
+public class FoundItemController {
+    private final FoundItemService foundItems;
+    private final MatchingService matching;
+
+    public FoundItemController(FoundItemService foundItems, MatchingService matching) {
+        this.foundItems = foundItems; this.matching = matching;
+    }
+
+    @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PublicFoundItem create(@AuthenticationPrincipal User finder,
+                            @RequestPart("image") MultipartFile image,
+                            @RequestParam ItemCategory category,
+                            @RequestParam(required=false) String subtype,
+                            @RequestParam(required=false) String brand,
+                            @RequestParam(required=false) String primaryColor,
+                            @RequestParam(required=false) String notes,
+                            @RequestParam(required=false) String rollHint,
+                            @RequestParam String foundLocation,
+                            @RequestParam(required=false) Instant foundAt,
+                            @RequestParam(required=false) CustodyHolder custodyHolder) {
+        return foundItems.toPublic(foundItems.create(finder,image,category,subtype,brand,primaryColor,notes,rollHint,
+                foundLocation,foundAt,custodyHolder));
+    }
+
+    @GetMapping
+    public Page<PublicFoundItem> feed(@RequestParam(required=false) ItemCategory category,
+                                      @RequestParam(required=false) String location,
+                                      @RequestParam(required=false) String search,
+                                      @RequestParam(defaultValue="0") int page,
+                                      @RequestParam(defaultValue="20") int size) {
+        return foundItems.publicFeed(category, location, search, PageRequest.of(page,size));
+    }
+
+    @GetMapping("/{id}")
+    public FoundItemDetail get(@PathVariable Long id) {
+        var item = foundItems.get(id);
+        return new FoundItemDetail(item.getId(), item.getItemCode(), item.getCategory(), item.getSubtype(),
+                item.getBrand(), item.getPrimaryColor(), item.getPublicSummary(),
+                item.getBlurredImageUrl() == null ? null : "/api/found-items/" + item.getId() + "/blurred-image",
+                item.getCustodyHolder(), item.getStatus(), item.getFoundLocation(), item.getFoundAt(),
+                matching.matchesForFound(item));
+    }
+
+    @GetMapping("/{id}/blurred-image")
+    public ResponseEntity<Resource> blurred(@PathVariable Long id) {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                .body(new FileSystemResource(foundItems.blurredImagePath(id)));
+    }
+
+    @GetMapping("/{id}/original-image")
+    public ResponseEntity<Resource> original(@PathVariable Long id, @AuthenticationPrincipal User requester) {
+        var item = foundItems.get(id);
+        if (!foundItems.canViewOriginal(item, requester))
+            return ResponseEntity.status(403).build();
+        return ResponseEntity.ok(new FileSystemResource(item.getOriginalImageUrl()));
+    }
+
+    @GetMapping("/{id}/custody-logs")
+    public java.util.List<CustodyLog> timeline(@PathVariable Long id) { return foundItems.custodyTimeline(id); }
+
+    @PostMapping("/{id}/request-drop-off")
+    public Map<String,Object> dropOff(@PathVariable Long id, @AuthenticationPrincipal User finder,
+                                      @RequestParam CustodyHolder destination) {
+        foundItems.requestDropOff(finder,id,destination);
+        return Map.of("success",true,"destination",destination);
+    }
+}
