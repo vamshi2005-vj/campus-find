@@ -201,14 +201,15 @@ function App() {
 
   async function submitFound(event) {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
     const foundAt = form.get('foundAt')
     if (foundAt) form.set('foundAt', new Date(foundAt).toISOString())
     else form.delete('foundAt')
     try {
       await api('/api/found-items', { method: 'POST', headers: headers(), body: form })
       setNotice('Found item reported. AI enrichment is in progress.')
-      event.currentTarget.reset()
+      formElement.reset()
       loadFound()
       setPage('found')
     } catch (error) { setNotice(error.message) }
