@@ -1,6 +1,7 @@
 package com.campusfind.service;
 
 import com.campusfind.entity.FoundItemStatus;
+import com.campusfind.entity.ItemCategory;
 import com.campusfind.repository.FoundItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,8 +36,14 @@ public class FoundItemEnrichmentWorker {
         item.setBrand(extraction.brand());
         item.setPrimaryColor(extraction.primaryColor());
         item.setPublicSummary(extraction.publicSummary());
-        item.setPrivateDetails(extraction.privateDetails());
+        if (!isIdBased(item.getCategory())) {
+            item.setPrivateDetails(extraction.privateDetails());
+        }
         item.setDetectedRollNumber(extraction.detectedRollNumber());
         if (item.getStatus() == FoundItemStatus.PROCESSING) item.setStatus(FoundItemStatus.OPEN);
+    }
+
+    private static boolean isIdBased(ItemCategory category) {
+        return category == ItemCategory.ID_CARD || category == ItemCategory.CERTIFICATE;
     }
 }

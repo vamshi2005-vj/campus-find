@@ -52,7 +52,11 @@ Index: idx_custody_item_time (found_item_id, changed_at).
 A. Photo Privacy & Anti-Fraud
 Found Items:
 
-Save the original uploaded image in private storage (original_image_url) and generate a blurred preview (blurred_image_url) for the public feed.
+Save the original uploaded image in private storage (original_image_url) for all categories.
+
+For ID cards and certificates, the document image itself is proof — no blurred preview is generated (blurred_image_url stays null) and no private_details are stored.
+
+For all other categories, generate a blurred preview (blurred_image_url) for the public feed.
 
 Never expose original_image_url or private_details in public feed DTOs.
 

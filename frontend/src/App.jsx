@@ -3,6 +3,7 @@ import './App.css'
 
 const API = import.meta.env.VITE_API_BASE || ''
 const ITEM_CATEGORIES = ['ELECTRONICS', 'WALLET', 'ID_CARD', 'CERTIFICATE', 'KEYS', 'BOTTLE', 'BAG', 'BOOKS', 'OTHER']
+const isIdBased = (category) => category === 'ID_CARD' || category === 'CERTIFICATE'
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('campusfind-token'))
@@ -16,6 +17,7 @@ function App() {
   const [resetEmail, setResetEmail] = useState('')
   const [registrationEmail, setRegistrationEmail] = useState('')
   const [loginEmail, setLoginEmail] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState(ITEM_CATEGORIES[0])
   const [searchTerm, setSearchTerm] = useState('')
   const [activeClaim, setActiveClaim] = useState(null)
   const [claimQuestions, setClaimQuestions] = useState([])
@@ -379,14 +381,14 @@ function App() {
           <form className="report-form" onSubmit={submitFound}>
             <label>Item photo<input type="file" name="image" accept="image/*" capture="environment" required /></label>
             <div className="form-grid">
-              <label>Category<select name="category" required>{ITEM_CATEGORIES.map(v => <option key={v}>{v}</option>)}</select></label>
+              <label>Category<select name="category" required onChange={(event) => setSelectedCategory(event.target.value)}>{ITEM_CATEGORIES.map(v => <option key={v}>{v}</option>)}</select></label>
               <label>Subtype<input name="subtype" placeholder="Phone, laptop, etc." /></label>
               <label>Brand<input name="brand" /></label>
               <label>Primary color<input name="primaryColor" /></label>
               <label>Found location<input name="foundLocation" required /></label>
               <label>Found at<input name="foundAt" type="datetime-local" /></label>
             </div>
-            <label>Private details — hidden from public feed<textarea name="notes" rows="4" placeholder="Unique marks, contents, serial details..." /></label>
+            {!isIdBased(selectedCategory) && <label>Private details — hidden from public feed<textarea name="notes" rows="4" placeholder="Unique marks, contents, serial details..." /></label>}
             <label>Roll number hint (ID cards and certificates)<input name="rollHint" /></label>
             <fieldset><legend>Custody</legend>
               <label><input type="radio" name="custodyHolder" value="FINDER" defaultChecked /> Keep with me</label>

@@ -44,8 +44,9 @@ public class FoundItemService {
         item.setStatus(custodyHolder == CustodyHolder.SECURITY_DESK || custodyHolder == CustodyHolder.ADMIN_BLOCK
                 ? FoundItemStatus.PENDING_DROP_OFF : FoundItemStatus.PROCESSING);
         item.setDropOffDeadline(item.getStatus() == FoundItemStatus.PENDING_DROP_OFF ? Instant.now().plusSeconds(48*60*60) : null);
+        boolean isIdBased = category == ItemCategory.ID_CARD || category == ItemCategory.CERTIFICATE;
         item.setOriginalImageUrl(imagePrivacy.saveOriginal(image, itemCode));
-        item.setBlurredImageUrl(imagePrivacy.createBlurredPreview(item.getOriginalImageUrl(), itemCode));
+        item.setBlurredImageUrl(isIdBased ? null : imagePrivacy.createBlurredPreview(item.getOriginalImageUrl(), itemCode));
         foundItems.save(item);
         var log = new CustodyLog();
         log.setFoundItem(item); log.setFromHolder(CustodyHolder.NONE); log.setToHolder(item.getCustodyHolder());
