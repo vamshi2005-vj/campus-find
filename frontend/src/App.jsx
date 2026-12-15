@@ -276,7 +276,7 @@ function App() {
                       : 'Verify your student email'}
             </h2>
             {authMode === 'register-verify' && <form onSubmit={verifyRegistrationOtp}>
-              <p className="auth-hint">Enter the 6-digit verification code sent to {registrationEmail}.</p>
+              <p className="auth-hint">Enter the 6-digit verification code sent to your email.</p>
               <label>Email verification code<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <button className="primary" type="submit">Verify email and create account</button>
             </form>}
