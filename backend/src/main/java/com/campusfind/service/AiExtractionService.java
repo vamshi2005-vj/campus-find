@@ -37,8 +37,8 @@ public class AiExtractionService {
                                 Public summary must contain only generic visible item attributes and MUST NOT
                                 reveal finder notes, serial numbers, names, roll numbers, contents, unique marks,
                                 or ownership-verification clues. Put identifying clues in privateDetails.
-                                Use UNKNOWN for uncertain attributes. For an ID card only, extract a visible
-                                roll number if confidently readable.
+                                Use UNKNOWN for uncertain attributes. For an ID card or certificate, extract
+                                a visible roll number if confidently readable.
                                 Finder notes: {notes}
                                 User-supplied roll-number hint: {rollHint}
                                 """)
@@ -58,7 +58,8 @@ public class AiExtractionService {
             return new Extraction(resolvedCategory, nonBlank(result.subtype(), subtype),
                     nonBlank(result.brand(), brand), nonBlank(result.primaryColor(), primaryColor), summary,
                     nonBlank(result.privateDetails(), notes),
-                    resolvedCategory == ItemCategory.ID_CARD ? nonBlank(result.detectedRollNumber(), rollHint) : null);
+                    supportsRollNumber(category) || supportsRollNumber(resolvedCategory)
+                            ? nonBlank(result.detectedRollNumber(), rollHint) : null);
         } catch (RuntimeException exception) {
             log.warn("AI enrichment unavailable; using safe extraction defaults: {}", exception.getMessage());
             return fallback(category, subtype, brand, primaryColor, notes, rollHint);
@@ -71,7 +72,11 @@ public class AiExtractionService {
         return new Extraction(safeCategory, nonBlank(subtype, "UNKNOWN"), nonBlank(brand, "UNKNOWN"),
                 nonBlank(color, "UNKNOWN"), safePublicSummary(safeCategory, subtype, brand, color),
                 nonBlank(notes, "No private notes supplied"),
-                safeCategory == ItemCategory.ID_CARD ? rollHint : null);
+                supportsRollNumber(safeCategory) ? rollHint : null);
+    }
+
+    private boolean supportsRollNumber(ItemCategory category) {
+        return category == ItemCategory.ID_CARD || category == ItemCategory.CERTIFICATE;
     }
 
     private String safePublicSummary(ItemCategory category, String subtype, String brand, String color) {

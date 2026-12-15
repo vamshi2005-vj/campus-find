@@ -27,6 +27,20 @@ class AiPrivacyTests {
     }
 
     @Test
+    void certificateRollNumberHintIsRetainedAsPrivateData() {
+        ObjectProvider<ChatClient> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(null);
+        var service = new AiExtractionService(provider);
+
+        var extraction = service.extract("missing.jpg", ItemCategory.CERTIFICATE, "degree certificate",
+                "UNKNOWN", "white", "Graduation certificate", "ROLL-123");
+
+        assertEquals("ROLL-123", extraction.detectedRollNumber());
+        assertFalse(extraction.publicSummary().contains("ROLL-123"));
+        assertFalse(extraction.publicSummary().contains("Graduation certificate"));
+    }
+
+    @Test
     void userJsonDoesNotExposePasswordHash() throws Exception {
         var user = new User();
         user.setFullName("Campus Student");

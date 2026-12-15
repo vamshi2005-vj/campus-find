@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
 const API = import.meta.env.VITE_API_BASE || ''
+const ITEM_CATEGORIES = ['ELECTRONICS', 'WALLET', 'ID_CARD', 'CERTIFICATE', 'KEYS', 'BOTTLE', 'BAG', 'BOOKS', 'OTHER']
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('campusfind-token'))
@@ -201,6 +202,9 @@ function App() {
   async function submitFound(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const foundAt = form.get('foundAt')
+    if (foundAt) form.set('foundAt', new Date(foundAt).toISOString())
+    else form.delete('foundAt')
     try {
       await api('/api/found-items', { method: 'POST', headers: headers(), body: form })
       setNotice('Found item reported. AI enrichment is in progress.')
@@ -374,7 +378,7 @@ function App() {
           <form className="report-form" onSubmit={submitFound}>
             <label>Item photo<input type="file" name="image" accept="image/*" capture="environment" required /></label>
             <div className="form-grid">
-              <label>Category<select name="category" required>{['ELECTRONICS','WALLET','ID_CARD','KEYS','BOTTLE','BAG','BOOKS','OTHER'].map(v => <option key={v}>{v}</option>)}</select></label>
+              <label>Category<select name="category" required>{ITEM_CATEGORIES.map(v => <option key={v}>{v}</option>)}</select></label>
               <label>Subtype<input name="subtype" placeholder="Phone, laptop, etc." /></label>
               <label>Brand<input name="brand" /></label>
               <label>Primary color<input name="primaryColor" /></label>
@@ -382,7 +386,7 @@ function App() {
               <label>Found at<input name="foundAt" type="datetime-local" /></label>
             </div>
             <label>Private details — hidden from public feed<textarea name="notes" rows="4" placeholder="Unique marks, contents, serial details..." /></label>
-            <label>Roll number hint (ID cards only)<input name="rollHint" /></label>
+            <label>Roll number hint (ID cards and certificates)<input name="rollHint" /></label>
             <fieldset><legend>Custody</legend>
               <label><input type="radio" name="custodyHolder" value="FINDER" defaultChecked /> Keep with me</label>
               <label><input type="radio" name="custodyHolder" value="SECURITY_DESK" /> Security Desk</label>
@@ -396,7 +400,7 @@ function App() {
           <section>
             <form className="report-form" onSubmit={submitLost}>
               <div className="form-grid">
-                <label>Category<select name="category" required>{['ELECTRONICS','WALLET','ID_CARD','KEYS','BOTTLE','BAG','BOOKS','OTHER'].map(v => <option key={v}>{v}</option>)}</select></label>
+                <label>Category<select name="category" required>{ITEM_CATEGORIES.map(v => <option key={v}>{v}</option>)}</select></label>
                 <label>Subtype<input name="subtype" /></label>
                 <label>Brand<input name="brand" /></label>
                 <label>Primary color<input name="primaryColor" /></label>

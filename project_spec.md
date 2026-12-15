@@ -26,13 +26,13 @@ Index: idx_users_role (role).
 
 found_items
 
-id (BIGINT PK AUTO_INCREMENT), item_code (VARCHAR(20) NOT NULL UNIQUE, e.g., CF-1042), finder_id (BIGINT NOT NULL FK -> users.id), category (ENUM('ELECTRONICS','WALLET','ID_CARD','KEYS','BOTTLE','BAG','BOOKS','OTHER') NOT NULL), subtype (VARCHAR(60) NOT NULL), brand (VARCHAR(60) NOT NULL DEFAULT 'UNKNOWN'), primary_color (VARCHAR(40) NOT NULL DEFAULT 'UNKNOWN'), public_summary (TEXT), private_details (TEXT), detected_roll_number (VARCHAR(40)), blurred_image_url (VARCHAR(500)), original_image_url (VARCHAR(500) NOT NULL), custody_holder (ENUM('FINDER','SECURITY_DESK','ADMIN_BLOCK') NOT NULL DEFAULT 'FINDER'), status (ENUM('PROCESSING','OPEN','PENDING_DROP_OFF','IN_STAFF_CUSTODY','CLAIM_APPROVED','RETURNED','ARCHIVED') NOT NULL DEFAULT 'PROCESSING'), found_location (VARCHAR(150) NOT NULL), found_at (DATETIME(6) NOT NULL), drop_off_deadline (DATETIME(6)), created_at, updated_at (DATETIME(6)).
+id (BIGINT PK AUTO_INCREMENT), item_code (VARCHAR(20) NOT NULL UNIQUE, e.g., CF-1042), finder_id (BIGINT NOT NULL FK -> users.id), category (ENUM('ELECTRONICS','WALLET','ID_CARD','CERTIFICATE','KEYS','BOTTLE','BAG','BOOKS','OTHER') NOT NULL), subtype (VARCHAR(60) NOT NULL), brand (VARCHAR(60) NOT NULL DEFAULT 'UNKNOWN'), primary_color (VARCHAR(40) NOT NULL DEFAULT 'UNKNOWN'), public_summary (TEXT), private_details (TEXT), detected_roll_number (VARCHAR(40)), blurred_image_url (VARCHAR(500)), original_image_url (VARCHAR(500) NOT NULL), custody_holder (ENUM('FINDER','SECURITY_DESK','ADMIN_BLOCK') NOT NULL DEFAULT 'FINDER'), status (ENUM('PROCESSING','OPEN','PENDING_DROP_OFF','IN_STAFF_CUSTODY','CLAIM_APPROVED','RETURNED','ARCHIVED') NOT NULL DEFAULT 'PROCESSING'), found_location (VARCHAR(150) NOT NULL), found_at (DATETIME(6) NOT NULL), drop_off_deadline (DATETIME(6)), created_at, updated_at (DATETIME(6)).
 
 Indexes: idx_found_matching (status, category, found_at), idx_found_tags (category, subtype, brand, primary_color), idx_found_roll (detected_roll_number), idx_found_custody (custody_holder, status).
 
 lost_items
 
-id (BIGINT PK AUTO_INCREMENT), owner_id (BIGINT NOT NULL FK -> users.id), category (ENUM('ELECTRONICS','WALLET','ID_CARD','KEYS','BOTTLE','BAG','BOOKS','OTHER') NOT NULL), subtype (VARCHAR(60) NOT NULL), brand (VARCHAR(60) NOT NULL DEFAULT 'UNKNOWN'), primary_color (VARCHAR(40) NOT NULL DEFAULT 'UNKNOWN'), description (TEXT NOT NULL), clean_summary (TEXT), image_url (VARCHAR(500)), status (ENUM('PROCESSING','OPEN','RESOLVED','CLOSED') NOT NULL DEFAULT 'PROCESSING'), lost_location (VARCHAR(150) NOT NULL), lost_at (DATETIME(6) NOT NULL), created_at, updated_at (DATETIME(6)).
+id (BIGINT PK AUTO_INCREMENT), owner_id (BIGINT NOT NULL FK -> users.id), category (ENUM('ELECTRONICS','WALLET','ID_CARD','CERTIFICATE','KEYS','BOTTLE','BAG','BOOKS','OTHER') NOT NULL), subtype (VARCHAR(60) NOT NULL), brand (VARCHAR(60) NOT NULL DEFAULT 'UNKNOWN'), primary_color (VARCHAR(40) NOT NULL DEFAULT 'UNKNOWN'), description (TEXT NOT NULL), clean_summary (TEXT), image_url (VARCHAR(500)), status (ENUM('PROCESSING','OPEN','RESOLVED','CLOSED') NOT NULL DEFAULT 'PROCESSING'), lost_location (VARCHAR(150) NOT NULL), lost_at (DATETIME(6) NOT NULL), created_at, updated_at (DATETIME(6)).
 
 Indexes: idx_lost_matching (status, category, lost_at), idx_lost_owner (owner_id, status).
 
@@ -67,7 +67,7 @@ Async Extraction on Upload:
 
 On found-item creation: generate a unique item_code (e.g., CF- + random/sequence digits), save with status = PROCESSING, write an initial custody_logs entry (NONE -> FINDER, REPORTED), and publish an @Async event.
 
-The async worker calls Spring AI ChatClient with the image and optional finder notes to extract structured fields (category, subtype, brand, primaryColor, publicSummary, privateDetails, and detectedRollNumber when category == ID_CARD), then sets status = OPEN (or PENDING_DROP_OFF if desk drop-off was requested).
+The async worker calls Spring AI ChatClient with the image and optional finder notes to extract structured fields (category, subtype, brand, primaryColor, publicSummary, privateDetails, and detectedRollNumber for ID cards or certificates), then sets status = OPEN (or PENDING_DROP_OFF if desk drop-off was requested).
 
 Wrap AI calls in try/catch with fallback defaults so item creation never fails if AI is unreachable.
 
