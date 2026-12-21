@@ -1,3 +1,3 @@
 package com.campusfind.entity;
 
-public enum LostItemStatus { PROCESSING, OPEN, RESOLVED, CLOSED }
+public enum LostItemStatus { PROCESSING, OPEN, FOUND, RESOLVED, CLOSED }

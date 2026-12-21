@@ -379,7 +379,7 @@ function App() {
         </header>
         {notice && <div className="notice-bar">{notice}<button onClick={() => setNotice('')}>×</button></div>}
 
-        {page === 'profile' && <ProfilePage api={api} headers={headers} />}
+        {page === 'profile' && <ProfilePage api={api} headers={headers} setNotice={setNotice} />}
 
         {page === 'found' && (
           <section>
@@ -442,7 +442,7 @@ function App() {
               <label>Found at<input name="foundAt" type="datetime-local" /></label>
             </div>
             {!isIdBased(selectedCategory) && <label>Private details — hidden from public feed<textarea name="notes" rows="4" placeholder="Unique marks, contents, serial details..." /></label>}
-            <label>Roll number hint (ID cards and certificates)<input name="rollHint" /></label>
+            {isIdBased(selectedCategory) && <label>Document number hint (optional)<input name="rollHint" placeholder="ID, PAN, or certificate number" /></label>}
             <fieldset><legend>Custody</legend>
               <label><input type="radio" name="custodyHolder" value="FINDER" defaultChecked /> Keep with me</label>
               <label><input type="radio" name="custodyHolder" value="SECURITY_DESK" /> Security Desk</label>
@@ -481,11 +481,12 @@ function App() {
   )
 }
 
-function ProfilePage({ api, headers }) {
+function ProfilePage({ api, headers, setNotice }) {
   const [profileData, setProfileData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [updatingLostReportId, setUpdatingLostReportId] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -495,6 +496,20 @@ function ProfilePage({ api, headers }) {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [api, headers, refreshKey])
+
+  async function markLostReportFound(id) {
+    setUpdatingLostReportId(id)
+    try {
+      await api(`/api/lost-items/${id}/found`, { method: 'PATCH', headers: headers() })
+      setNotice('Lost report marked as found.')
+      setLoading(true)
+      setRefreshKey(key => key + 1)
+    } catch (requestError) {
+      setNotice(requestError.message)
+    } finally {
+      setUpdatingLostReportId(null)
+    }
+  }
 
   if (loading) return <section className="profile-message">Loading your profile…</section>
   if (error) return (
@@ -537,6 +552,13 @@ function ProfilePage({ api, headers }) {
                   <h3>{activity.itemCode ? `${activity.type === 'CLAIM' ? 'Claim for' : 'Item'} ${activity.itemCode}` : 'Lost item report'}</h3>
                   <p>{displayLabel(activity.category)} · {activity.location}</p>
                   <time dateTime={activity.occurredAt}>{new Date(activity.occurredAt).toLocaleString()}</time>
+                  {activity.type === 'LOST_REPORT' && activity.status === 'OPEN' && (
+                    <button className="mark-found-button" type="button"
+                      disabled={updatingLostReportId === activity.id}
+                      onClick={() => markLostReportFound(activity.id)}>
+                      {updatingLostReportId === activity.id ? 'Updating…' : 'Mark as found'}
+                    </button>
+                  )}
                 </div>
                 <span className="status">{displayLabel(activity.status)}</span>
               </article>

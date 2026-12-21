@@ -30,7 +30,7 @@ Configure `JWT_SECRET`, `GEMINI_API_KEY`, `STORAGE_DIR`, `ALLOWED_EMAIL_DOMAIN`,
 
 Account registration requires email verification before the account is created. Users retype their password during registration and are signed in automatically after successful verification. Email OTP registration, sign-in, and password reset require SMTP settings: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`. Codes are one-time, expire after 10 minutes, allow five attempts, and have a 60-second resend cooldown.
 
-Signed-in users can open **My profile** to view their email, roll number, account role, and a time-ordered history of their own lost-item reports, found-item reports, and claims. The history does not include private claim answers or handover codes.
+Signed-in users can open **My profile** to view their email, roll number, account role, and a time-ordered history of their own lost-item reports, found-item reports, and claims. Owners can mark an open lost report as found; it remains in their history and is excluded from active matches. The history does not include private claim answers or handover codes.
 
 ## Deployment configuration
 

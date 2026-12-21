@@ -37,10 +37,10 @@ public class AiExtractionService {
                                 Public summary must contain only generic visible item attributes and MUST NOT
                                 reveal finder notes, serial numbers, names, roll numbers, contents, unique marks,
                                 or ownership-verification clues. Put identifying clues in privateDetails.
-                                Use UNKNOWN for uncertain attributes. For an ID card or certificate, extract
-                                a visible roll number if confidently readable.
+                                Use UNKNOWN for uncertain attributes.                                 For an ID card or certificate, extract
+                                a visible document or card number if confidently readable.
                                 Finder notes: {notes}
-                                User-supplied roll-number hint: {rollHint}
+                                User-supplied document-number hint: {rollHint}
                                 """)
                             .param("notes", notes == null ? "" : notes)
                             .param("rollHint", rollHint == null ? "" : rollHint)
