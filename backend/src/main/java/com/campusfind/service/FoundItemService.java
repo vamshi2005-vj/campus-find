@@ -42,7 +42,7 @@ public class FoundItemService {
         item.setFoundAt(foundAt == null ? Instant.now() : foundAt);
         item.setCustodyHolder(custodyHolder == null ? CustodyHolder.FINDER : custodyHolder);
         item.setStatus(custodyHolder == CustodyHolder.SECURITY_DESK || custodyHolder == CustodyHolder.ADMIN_BLOCK
-                ? FoundItemStatus.PENDING_DROP_OFF : FoundItemStatus.PROCESSING);
+                ? FoundItemStatus.PENDING_DROP_OFF : FoundItemStatus.OPEN);
         item.setDropOffDeadline(item.getStatus() == FoundItemStatus.PENDING_DROP_OFF ? Instant.now().plusSeconds(48*60*60) : null);
         boolean isIdBased = category == ItemCategory.ID_CARD || category == ItemCategory.CERTIFICATE;
         item.setOriginalImageUrl(imagePrivacy.saveOriginal(image, itemCode));

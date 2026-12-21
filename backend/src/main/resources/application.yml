@@ -34,6 +34,7 @@ spring:
 campusfind:
   jwt-secret: ${JWT_SECRET:campusfind-development-secret-change-before-production-2026}
   allowed-email-domain: ${ALLOWED_EMAIL_DOMAIN:}
+  frontend-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   storage-dir: ${STORAGE_DIR:./storage}
   max-failed-claim-attempts: ${MAX_CLAIM_ATTEMPTS:3}
   mail-from: ${MAIL_FROM:}

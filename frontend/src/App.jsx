@@ -30,7 +30,17 @@ function App() {
 
   const api = useCallback(async (path, options = {}) => {
     const response = await fetch(API + path, options)
-    if (!response.ok) throw new Error((await response.text()) || `Request failed (${response.status})`)
+    if (!response.ok) {
+      const body = await response.text()
+      let message = body
+      try {
+        const error = JSON.parse(body)
+        message = error.message || error.error || body
+      } catch {
+        // Keep plain-text API errors readable.
+      }
+      throw new Error(message || `Request failed (${response.status})`)
+    }
     return response.status === 204 ? null : response.json()
   }, [])
 
@@ -132,9 +142,8 @@ function App() {
         headers: headers(true),
         body: JSON.stringify({ email: registrationEmail, otp: form.get('otp') }),
       })
-      setLoginEmail(registrationEmail)
-      setAuthMode('login')
-      setNotice(result.message)
+      completeSignIn(result)
+      setNotice('Account created and signed in successfully')
     } catch (error) { setNotice(error.message) }
   }
 

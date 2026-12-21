@@ -5,6 +5,7 @@ import com.campusfind.dto.AuthDtos.OtpVerificationRequest;
 import com.campusfind.dto.AuthDtos.RegisterRequest;
 import com.campusfind.entity.PendingRegistration;
 import com.campusfind.entity.User;
+import com.campusfind.entity.UserRole;
 import com.campusfind.repository.PendingRegistrationRepository;
 import com.campusfind.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,22 +56,24 @@ class AuthRegistrationTests {
     }
 
     @Test
-    void verificationCreatesAccountWithoutSigningUserIn() {
+    void verificationCreatesAccountAndReturnsJwt() {
         var pending = pendingRegistration();
         when(pendingRegistrations.findByEmail("student@example.edu")).thenReturn(Optional.of(pending));
         when(passwords.matches("123456", "hashed-otp")).thenReturn(true);
         when(users.findByEmail("student@example.edu")).thenReturn(Optional.empty());
+        when(jwtService.generateToken("student@example.edu", UserRole.STUDENT.name())).thenReturn("jwt-token");
 
         var result = auth.verifyRegistrationOtp(new OtpVerificationRequest("student@example.edu", "123456"));
 
-        assertEquals("Email verified and account created. Please sign in.", result.message());
+        assertEquals("jwt-token", result.accessToken());
+        assertEquals("student@example.edu", result.user().email());
         var userCaptor = org.mockito.ArgumentCaptor.forClass(User.class);
         verify(users).save(userCaptor.capture());
         assertEquals("student@example.edu", userCaptor.getValue().getEmail());
         assertEquals("hashed-password", userCaptor.getValue().getPasswordHash());
         assertTrue(userCaptor.getValue().isActive());
         verify(pendingRegistrations).delete(pending);
-        verifyNoInteractions(jwtService);
+        verify(jwtService).generateToken("student@example.edu", UserRole.STUDENT.name());
     }
 
     @Test

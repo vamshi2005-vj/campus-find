@@ -78,7 +78,7 @@ public class AuthService {
         return registrationOtpRequestedMessage();
     }
 
-    public MessageResponse verifyRegistrationOtp(OtpVerificationRequest request) {
+    public AuthResponse verifyRegistrationOtp(OtpVerificationRequest request) {
         String email = normalizeEmail(request.email());
         var pending = pendingRegistrations.findByEmail(email).orElseThrow(this::invalidRegistrationOtp);
         if (!isValidOtp(request.otp(), pending.getRegistrationOtpHash(),
@@ -109,7 +109,7 @@ public class AuthService {
         user.setRole(UserRole.STUDENT);
         users.save(user);
         pendingRegistrations.delete(pending);
-        return new MessageResponse("Email verified and account created. Please sign in.");
+        return createAuthResponse(user);
     }
 
     public AuthResponse login(LoginRequest request) {

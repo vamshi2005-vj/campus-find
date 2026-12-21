@@ -18,7 +18,7 @@ public class AuthController {
     }
 
     @PostMapping("/verify-registration-otp")
-    public MessageResponse verifyRegistrationOtp(@Valid @RequestBody OtpVerificationRequest request) {
+    public AuthResponse verifyRegistrationOtp(@Valid @RequestBody OtpVerificationRequest request) {
         return auth.verifyRegistrationOtp(request);
     }
 
