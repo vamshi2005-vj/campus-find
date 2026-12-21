@@ -5,7 +5,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
 
@@ -13,9 +12,11 @@ import org.springframework.util.MimeTypeUtils;
 public class AiExtractionService {
     private static final Logger log = LoggerFactory.getLogger(AiExtractionService.class);
     private final ObjectProvider<ChatClient> chatClients;
+    private final ImagePrivacyService imagePrivacy;
 
-    public AiExtractionService(ObjectProvider<ChatClient> chatClients) {
+    public AiExtractionService(ObjectProvider<ChatClient> chatClients, ImagePrivacyService imagePrivacy) {
         this.chatClients = chatClients;
+        this.imagePrivacy = imagePrivacy;
     }
 
     public record Extraction(ItemCategory category, String subtype, String brand, String primaryColor,
@@ -26,8 +27,8 @@ public class AiExtractionService {
         try {
             ChatClient chatClient = chatClients.getIfAvailable();
             if (chatClient == null) return fallback(category, subtype, brand, primaryColor, notes, rollHint);
-            var resource = new FileSystemResource(imagePath);
-            String contentType = imagePath.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+            var resource = imagePrivacy.originalResource(imagePath);
+            String contentType = imagePrivacy.mediaType(imagePath).toString();
             Extraction result = chatClient.prompt()
                     .user(user -> user
                             .text("""

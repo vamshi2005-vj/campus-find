@@ -34,4 +34,12 @@ Signed-in users can open **My profile** to view their email, roll number, accoun
 
 ## Deployment configuration
 
-For a separately hosted frontend, set `VITE_API_BASE` to the backend's public URL when building the frontend and set `FRONTEND_ORIGINS` on the backend to the comma-separated allowed frontend origins (for example, `https://campusfind.pages.dev`). The backend also needs a reachable MySQL-compatible database, a production-strength `JWT_SECRET`, SMTP settings for email verification, and persistent storage for uploaded images via `STORAGE_DIR`. Do not deploy with the development JWT secret or rely on an ephemeral filesystem for item images.
+For a separately hosted frontend, set `VITE_API_BASE` to the backend's public URL when building the frontend and set `FRONTEND_ORIGINS` on the backend to the comma-separated allowed frontend origins (for example, `https://campusfind.pages.dev`). The backend also needs a reachable MySQL-compatible database, a production-strength `JWT_SECRET`, and SMTP settings for email verification. Local development uses filesystem image storage; production must use persistent storage and must not rely on an ephemeral application filesystem.
+
+### Render
+
+Use **New → Blueprint** in Render and connect this repository. The root `Dockerfile` builds the Vite frontend into the Spring Boot application, so the app is deployed as one web service and the frontend can call `/api` on the same origin. After the Blueprint creates the service, enter its `sync: false` values in Render's environment-variable dashboard.
+
+Create a MySQL-compatible database such as TiDB Cloud Starter. In Render, set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from its connection details, including the provider's required TLS options. Set `CLOUDINARY_URL` and `FRONTEND_ORIGINS` in the Render dashboard; use the exact deployed Render origin for `FRONTEND_ORIGINS`. The blueprint generates `JWT_SECRET`. Mail settings are included for email verification and password reset.
+
+Render Free web services may sleep when idle and have an ephemeral filesystem. Cloudinary stores originals as authenticated assets and only the pixelated previews are public. Existing database records and local image files do not move automatically to new hosted services; migrate them separately before switching production traffic. Never commit production credentials.

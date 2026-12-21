@@ -81,9 +81,13 @@ public class FoundItemService {
             item.setBlurredImageUrl(imagePrivacy.createDocumentPreview(item.getOriginalImageUrl(), item.getItemCode()));
             foundItems.save(item);
         }
+        String previewUrl = item.getBlurredImageUrl() == null ? null : imagePrivacy.publicPreviewUrl(item.getBlurredImageUrl());
+        if (previewUrl == null && item.getBlurredImageUrl() != null) {
+            previewUrl = "/api/found-items/" + item.getId() + "/blurred-image";
+        }
         return new PublicFoundItem(item.getId(), item.getItemCode(), item.getCategory(), item.getSubtype(),
                 item.getBrand(), item.getPrimaryColor(), item.getPublicSummary(),
-                item.getBlurredImageUrl() == null ? null : "/api/found-items/" + item.getId() + "/blurred-image",
+                previewUrl,
                 item.getCustodyHolder(), item.getStatus(), item.getFoundLocation(), item.getFoundAt());
     }
 

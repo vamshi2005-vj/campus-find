@@ -36,6 +36,8 @@ campusfind:
   allowed-email-domain: ${ALLOWED_EMAIL_DOMAIN:}
   frontend-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   storage-dir: ${STORAGE_DIR:./storage}
+  storage-provider: ${STORAGE_PROVIDER:filesystem}
+  cloudinary-url: ${CLOUDINARY_URL:}
   max-failed-claim-attempts: ${MAX_CLAIM_ATTEMPTS:3}
   mail-from: ${MAIL_FROM:}
 

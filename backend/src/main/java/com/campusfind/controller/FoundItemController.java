@@ -4,8 +4,8 @@ import com.campusfind.dto.FoundItemDtos.PublicFoundItem;
 import com.campusfind.dto.FoundItemDtos.FoundItemDetail;
 import com.campusfind.entity.*;
 import com.campusfind.service.FoundItemService;
+import com.campusfind.service.ImagePrivacyService;
 import com.campusfind.service.MatchingService;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,9 +23,10 @@ import java.util.Map;
 public class FoundItemController {
     private final FoundItemService foundItems;
     private final MatchingService matching;
+    private final ImagePrivacyService imagePrivacy;
 
-    public FoundItemController(FoundItemService foundItems, MatchingService matching) {
-        this.foundItems = foundItems; this.matching = matching;
+    public FoundItemController(FoundItemService foundItems, MatchingService matching, ImagePrivacyService imagePrivacy) {
+        this.foundItems = foundItems; this.matching = matching; this.imagePrivacy = imagePrivacy;
     }
 
     @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -65,8 +66,9 @@ public class FoundItemController {
 
     @GetMapping("/{id}/blurred-image")
     public ResponseEntity<Resource> blurred(@PathVariable Long id) {
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
-                .body(new FileSystemResource(foundItems.blurredImagePath(id)));
+        String reference = foundItems.blurredImagePath(id);
+        return ResponseEntity.ok().contentType(imagePrivacy.mediaType(reference))
+                .body(imagePrivacy.previewResource(reference));
     }
 
     @GetMapping("/{id}/original-image")
@@ -74,7 +76,8 @@ public class FoundItemController {
         var item = foundItems.get(id);
         if (!foundItems.canViewOriginal(item, requester))
             return ResponseEntity.status(403).build();
-        return ResponseEntity.ok(new FileSystemResource(item.getOriginalImageUrl()));
+        return ResponseEntity.ok().contentType(imagePrivacy.mediaType(item.getOriginalImageUrl()))
+                .body(imagePrivacy.originalResource(item.getOriginalImageUrl()));
     }
 
     @GetMapping("/{id}/custody-logs")

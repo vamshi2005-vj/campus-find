@@ -15,7 +15,7 @@ class AiPrivacyTests {
     void fallbackNeverCopiesFinderNotesIntoPublicSummary() {
         ObjectProvider<ChatClient> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(null);
-        var service = new AiExtractionService(provider);
+        var service = new AiExtractionService(provider, mock(ImagePrivacyService.class));
 
         var extraction = service.extract("missing.jpg", ItemCategory.WALLET, "wallet",
                 "UNKNOWN", "black", "private clue: a photo of my dog", "ROLL-123");
@@ -30,7 +30,7 @@ class AiPrivacyTests {
     void certificateRollNumberHintIsRetainedAsPrivateData() {
         ObjectProvider<ChatClient> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(null);
-        var service = new AiExtractionService(provider);
+        var service = new AiExtractionService(provider, mock(ImagePrivacyService.class));
 
         var extraction = service.extract("missing.jpg", ItemCategory.CERTIFICATE, "degree certificate",
                 "UNKNOWN", "white", "Graduation certificate", "ROLL-123");
@@ -44,7 +44,7 @@ class AiPrivacyTests {
     void aiEnrichmentKeepsUserSelectedCategoryAndDetails() {
         ObjectProvider<ChatClient> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(null);
-        var service = new AiExtractionService(provider);
+        var service = new AiExtractionService(provider, mock(ImagePrivacyService.class));
         var aiResult = new AiExtractionService.Extraction(ItemCategory.WALLET, "tablet", "OtherBrand",
                 "red", "AI summary", "AI private details", null);
 
