@@ -13,6 +13,7 @@ function App() {
   const [lostMatches, setLostMatches] = useState([])
   const [notice, setNotice] = useState('')
   const [authMode, setAuthMode] = useState('login')
+  const [showPassword, setShowPassword] = useState(false)
   const [otpEmail, setOtpEmail] = useState('')
   const [resetEmail, setResetEmail] = useState('')
   const [registrationEmail, setRegistrationEmail] = useState('')
@@ -266,7 +267,24 @@ function App() {
                 </>
               )}
               <label>College email<input name="email" type="email" required placeholder="you@college.edu" value={authMode === 'login' ? loginEmail : undefined} onChange={authMode === 'login' ? (event) => setLoginEmail(event.target.value) : undefined} /></label>
-              <label>Password<input name="password" type="password" required minLength="8" /></label>
+              <label>Password
+                <span className="password-field">
+                  <input name="password" type={showPassword ? 'text' : 'password'} required minLength="8" />
+                  <button
+                    className="password-toggle"
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+                      <circle cx="12" cy="12" r="3" />
+                      {showPassword && <path d="m3 3 18 18" />}
+                    </svg>
+                  </button>
+                </span>
+              </label>
               {authMode === 'register' && <label>Retype password<input name="confirmPassword" type="password" required minLength="8" /></label>}
               <button className="primary" type="submit">{authMode === 'login' ? 'Sign in' : 'Send verification code'}</button>
             </form>
