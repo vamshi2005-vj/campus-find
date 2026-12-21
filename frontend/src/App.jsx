@@ -4,6 +4,9 @@ import './App.css'
 const API = import.meta.env.VITE_API_BASE || ''
 const ITEM_CATEGORIES = ['ELECTRONICS', 'WALLET', 'ID_CARD', 'CERTIFICATE', 'KEYS', 'BOTTLE', 'BAG', 'BOOKS', 'OTHER']
 const isIdBased = (category) => category === 'ID_CARD' || category === 'CERTIFICATE'
+const displayLabel = (value) => value
+  ? value.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase())
+  : 'Not provided'
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('campusfind-token'))
@@ -304,7 +307,7 @@ function App() {
             </h2>
             {authMode === 'register-verify' && <form onSubmit={verifyRegistrationOtp}>
               <p className="auth-hint">Enter the 6-digit verification code sent to your email.</p>
-              <label>Email verification code<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
+              <label>Email verification code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <button className="primary" type="submit">Verify email and create account</button>
             </form>}
             {authMode === 'login-otp-request' && <form onSubmit={requestLoginOtp}>
@@ -312,8 +315,8 @@ function App() {
               <button className="primary" type="submit">Send sign-in code</button>
             </form>}
             {authMode === 'login-otp-verify' && <form onSubmit={verifyLoginOtp}>
-              <p className="auth-hint">Enter the 6-digit code sent to {otpEmail}.</p>
-              <label>Email code<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
+              <p className="auth-hint">Enter the 6-digit code sent to your email.</p>
+              <label>Email code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <button className="primary" type="submit">Verify and sign in</button>
             </form>}
             {authMode === 'forgot-password' && <form onSubmit={requestPasswordReset}>
@@ -321,8 +324,8 @@ function App() {
               <button className="primary" type="submit">Send reset code</button>
             </form>}
             {authMode === 'reset-password' && <form onSubmit={resetPassword}>
-              <p className="auth-hint">Enter the reset code sent to {resetEmail}.</p>
-              <label>Reset code<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
+              <p className="auth-hint">Enter the reset code sent to your email.</p>
+              <label>Reset code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <label>New password<input name="newPassword" type="password" minLength="8" maxLength="128" required /></label>
               <button className="primary" type="submit">Set new password</button>
             </form>}
@@ -342,6 +345,7 @@ function App() {
           <button className={page === 'found' ? 'active' : ''} onClick={() => setPage('found')}>Found items</button>
           <button className={page === 'report-found' ? 'active' : ''} onClick={() => setPage('report-found')}>Report found</button>
           <button className={page === 'report-lost' ? 'active' : ''} onClick={() => setPage('report-lost')}>Report lost</button>
+          <button className={page === 'profile' ? 'active' : ''} onClick={() => setPage('profile')}>My profile</button>
           {(profile?.role === 'STAFF' || profile?.role === 'ADMIN') && (
             <button className={page === 'staff' ? 'active' : ''} onClick={() => setPage('staff')}>Staff desk</button>
           )}
@@ -350,10 +354,14 @@ function App() {
       </aside>
       <main>
         <header>
-          <div><p>Campus lost & found</p><h1>{page === 'found' ? 'Found items' : page === 'report-found' ? 'Report a found item' : page === 'report-lost' ? 'Report a lost item' : 'Staff desk console'}</h1></div>
-          <div className="avatar">{profile?.fullName?.charAt(0) || 'U'}<span>{profile?.fullName}</span></div>
+          <div><p>Campus lost & found</p><h1>{page === 'profile' ? 'My profile' : page === 'found' ? 'Found items' : page === 'report-found' ? 'Report a found item' : page === 'report-lost' ? 'Report a lost item' : 'Staff desk console'}</h1></div>
+          <button className="avatar profile-trigger" type="button" onClick={() => setPage('profile')} aria-label="View profile">
+            {profile?.fullName?.charAt(0) || 'U'}<span>{profile?.fullName}</span>
+          </button>
         </header>
         {notice && <div className="notice-bar">{notice}<button onClick={() => setNotice('')}>×</button></div>}
+
+        {page === 'profile' && <ProfilePage api={api} headers={headers} />}
 
         {page === 'found' && (
           <section>
@@ -452,6 +460,72 @@ function App() {
         {page === 'staff' && <StaffDesk headers={headers} api={api} setNotice={setNotice} />}
       </main>
     </div>
+  )
+}
+
+function ProfilePage({ api, headers }) {
+  const [profileData, setProfileData] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    api('/api/users/me', { headers: headers() })
+      .then(data => { if (!cancelled) setProfileData(data) })
+      .catch(requestError => { if (!cancelled) setError(requestError.message) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [api, headers, refreshKey])
+
+  if (loading) return <section className="profile-message">Loading your profile…</section>
+  if (error) return (
+    <section className="profile-message">
+      <p>{error}</p>
+      <button className="profile-retry" type="button" onClick={() => {
+        setLoading(true)
+        setError('')
+        setRefreshKey(key => key + 1)
+      }}>Try again</button>
+    </section>
+  )
+
+  return (
+    <section className="profile-page">
+      <section className="profile-card" aria-labelledby="profile-name">
+        <div className="profile-overview">
+          <div className="profile-avatar" aria-hidden="true">{profileData.fullName?.charAt(0) || 'U'}</div>
+          <div>
+            <h2 id="profile-name">{profileData.fullName}</h2>
+            <p>{displayLabel(profileData.role)}</p>
+          </div>
+        </div>
+        <dl className="profile-details">
+          <div><dt>Email address</dt><dd>{profileData.email}</dd></div>
+          <div><dt>Roll number</dt><dd>{displayLabel(profileData.rollNumber)}</dd></div>
+          <div><dt>Member since</dt><dd>{new Date(profileData.memberSince).toLocaleDateString()}</dd></div>
+        </dl>
+      </section>
+
+      <section className="history-card" aria-labelledby="history-title">
+        <h2 id="history-title">Activity history</h2>
+        {profileData.history.length === 0
+          ? <p className="history-empty">Your lost reports, found reports, and claims will appear here.</p>
+          : <div className="history-list">
+            {profileData.history.map(activity => (
+              <article className="history-entry" key={`${activity.type}-${activity.id}`}>
+                <div>
+                  <span className="activity-type">{displayLabel(activity.type)}</span>
+                  <h3>{activity.itemCode ? `${activity.type === 'CLAIM' ? 'Claim for' : 'Item'} ${activity.itemCode}` : 'Lost item report'}</h3>
+                  <p>{displayLabel(activity.category)} · {activity.location}</p>
+                  <time dateTime={activity.occurredAt}>{new Date(activity.occurredAt).toLocaleString()}</time>
+                </div>
+                <span className="status">{displayLabel(activity.status)}</span>
+              </article>
+            ))}
+          </div>}
+      </section>
+    </section>
   )
 }
 

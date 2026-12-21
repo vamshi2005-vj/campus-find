@@ -1,0 +1,48 @@
+package com.campusfind.service;
+
+import com.campusfind.dto.UserProfileDtos.Activity;
+import com.campusfind.dto.UserProfileDtos.ProfileResponse;
+import com.campusfind.entity.User;
+import com.campusfind.repository.ClaimRepository;
+import com.campusfind.repository.FoundItemRepository;
+import com.campusfind.repository.LostItemRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+
+@Service
+public class UserProfileService {
+    private final FoundItemRepository foundItems;
+    private final LostItemRepository lostItems;
+    private final ClaimRepository claims;
+
+    public UserProfileService(FoundItemRepository foundItems, LostItemRepository lostItems,
+                              ClaimRepository claims) {
+        this.foundItems = foundItems;
+        this.lostItems = lostItems;
+        this.claims = claims;
+    }
+
+    public ProfileResponse getProfile(User user) {
+        var history = new ArrayList<Activity>();
+        foundItems.findByFinderOrderByCreatedAtDesc(user).forEach(item ->
+                history.add(new Activity(item.getId(), "FOUND_REPORT", item.getItemCode(),
+                        item.getCategory().name(), item.getStatus().name(), item.getFoundLocation(),
+                        item.getCreatedAt())));
+        lostItems.findByOwnerOrderByCreatedAtDesc(user).forEach(item ->
+                history.add(new Activity(item.getId(), "LOST_REPORT", null,
+                        item.getCategory().name(), item.getStatus().name(), item.getLostLocation(),
+                        item.getCreatedAt())));
+        claims.findByClaimantOrderByCreatedAtDesc(user).forEach(claim -> {
+            var item = claim.getFoundItem();
+            history.add(new Activity(claim.getId(), "CLAIM", item.getItemCode(),
+                    item.getCategory().name(), claim.getStatus().name(), item.getFoundLocation(),
+                    claim.getCreatedAt()));
+        });
+        history.sort(Comparator.comparing(Activity::occurredAt).reversed());
+
+        return new ProfileResponse(user.getId(), user.getFullName(), user.getEmail(),
+                user.getRollNumber(), user.getRole(), user.getCreatedAt(), history);
+    }
+}

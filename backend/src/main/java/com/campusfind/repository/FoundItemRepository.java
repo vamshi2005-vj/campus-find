@@ -12,6 +12,7 @@ import java.util.Optional;
 
 public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
     Optional<FoundItem> findByItemCode(String itemCode);
+    List<FoundItem> findByFinderOrderByCreatedAtDesc(User finder);
     Page<FoundItem> findByCategoryAndStatus(ItemCategory category, FoundItemStatus status, Pageable pageable);
     @Query("""
         select f from FoundItem f

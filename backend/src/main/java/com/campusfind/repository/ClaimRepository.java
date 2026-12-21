@@ -11,5 +11,6 @@ import java.util.List;
 public interface ClaimRepository extends JpaRepository<Claim, Long> {
     Optional<Claim> findByFoundItemAndClaimant(FoundItem foundItem, User claimant);
     List<Claim> findByFoundItem(FoundItem foundItem);
+    List<Claim> findByClaimantOrderByCreatedAtDesc(User claimant);
     List<Claim> findByStatus(ClaimStatus status);
 }
