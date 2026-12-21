@@ -7,7 +7,9 @@ import com.campusfind.repository.ClaimRepository;
 import com.campusfind.repository.FoundItemRepository;
 import com.campusfind.repository.LostItemRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 
@@ -24,25 +26,31 @@ public class UserProfileService {
         this.claims = claims;
     }
 
+    @Transactional(readOnly = true)
     public ProfileResponse getProfile(User user) {
         var history = new ArrayList<Activity>();
         foundItems.findByFinderOrderByCreatedAtDesc(user).forEach(item ->
                 history.add(new Activity(item.getId(), "FOUND_REPORT", item.getItemCode(),
                         item.getCategory().name(), item.getStatus().name(), item.getFoundLocation(),
-                        item.getCreatedAt())));
+                        occurredAt(item.getCreatedAt(), item.getFoundAt()))));
         lostItems.findByOwnerOrderByCreatedAtDesc(user).forEach(item ->
                 history.add(new Activity(item.getId(), "LOST_REPORT", null,
                         item.getCategory().name(), item.getStatus().name(), item.getLostLocation(),
-                        item.getCreatedAt())));
+                        occurredAt(item.getCreatedAt(), item.getLostAt()))));
         claims.findByClaimantOrderByCreatedAtDesc(user).forEach(claim -> {
             var item = claim.getFoundItem();
             history.add(new Activity(claim.getId(), "CLAIM", item.getItemCode(),
                     item.getCategory().name(), claim.getStatus().name(), item.getFoundLocation(),
-                    claim.getCreatedAt()));
+                    occurredAt(claim.getCreatedAt(), item.getFoundAt())));
         });
-        history.sort(Comparator.comparing(Activity::occurredAt).reversed());
+        history.sort(Comparator.comparing(Activity::occurredAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
 
         return new ProfileResponse(user.getId(), user.getFullName(), user.getEmail(),
                 user.getRollNumber(), user.getRole(), user.getCreatedAt(), history);
+    }
+
+    private static Instant occurredAt(Instant createdAt, Instant fallback) {
+        return createdAt == null ? fallback : createdAt;
     }
 }
