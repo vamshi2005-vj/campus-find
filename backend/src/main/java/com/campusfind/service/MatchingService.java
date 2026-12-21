@@ -30,7 +30,8 @@ public class MatchingService {
     }
 
     public List<MatchResponse> matchesForLost(LostItem lost) {
-        var candidates = foundItems.findByStatusAndCategory(FoundItemStatus.OPEN, lost.getCategory());
+        var candidates = foundItems.findByStatusInAndCategory(
+                List.of(FoundItemStatus.OPEN, FoundItemStatus.IN_STAFF_CUSTODY), lost.getCategory());
         return candidates.stream()
                 .map(found -> new MatchResponse(found.getId(), found.getItemCode(), score(lost, found),
                         found.getPublicSummary(), found.getBlurredImageUrl(),

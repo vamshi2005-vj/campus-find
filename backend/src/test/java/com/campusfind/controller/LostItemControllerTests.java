@@ -67,6 +67,7 @@ class LostItemControllerTests {
     void publicFeedShowsOpenFoundItemsToOtherAccounts() throws Exception {
         var finder = createUser("finder");
         var found = createFoundItem(finder, Instant.now());
+        var staffReceived = createFoundItem(finder, Instant.now(), FoundItemStatus.IN_STAFF_CUSTODY);
         var request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/found-items?size=20"))
                 .GET()
@@ -77,10 +78,13 @@ class LostItemControllerTests {
         assertEquals(200, response.statusCode());
         var content = objectMapper.readTree(response.body()).get("content");
         boolean visible = false;
+        boolean staffReceivedVisible = false;
         for (var item : content) {
             if (item.get("id").asLong() == found.getId()) visible = true;
+            if (item.get("id").asLong() == staffReceived.getId()) staffReceivedVisible = true;
         }
         assertTrue(visible);
+        assertTrue(staffReceivedVisible);
     }
 
     @Test
@@ -89,6 +93,7 @@ class LostItemControllerTests {
         var lostOwner = createUser("lost");
         var itemTime = Instant.now().minus(30, ChronoUnit.DAYS);
         var found = createFoundItem(finder, itemTime);
+        var staffReceived = createFoundItem(finder, itemTime, FoundItemStatus.IN_STAFF_CUSTODY);
         var lostRequest = new LostItemRequest(ItemCategory.ELECTRONICS, "LAPTOP", "ACME", "BLACK",
                 "Black laptop", "Library", itemTime);
         var response = reportLost(lostOwner, lostRequest);
@@ -96,8 +101,33 @@ class LostItemControllerTests {
         assertEquals(200, response.statusCode());
         var matches = objectMapper.readTree(response.body()).get("matches");
         boolean matched = false;
+        boolean staffReceivedMatched = false;
         for (var match : matches) {
             if (match.get("itemCode").asText().equals(found.getItemCode())) matched = true;
+            if (match.get("itemCode").asText().equals(staffReceived.getItemCode())) staffReceivedMatched = true;
+        }
+        assertTrue(matched);
+        assertTrue(staffReceivedMatched);
+    }
+
+    @Test
+    void foundReportDetailsMatchLostReportsCreatedFirst() throws Exception {
+        var finder = createUser("finder");
+        var lostOwner = createUser("lost");
+        var lost = createLostItem(lostOwner);
+        var found = createFoundItem(finder, Instant.now());
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/found-items/" + found.getId()))
+                .GET()
+                .build();
+
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        var matches = objectMapper.readTree(response.body()).get("matches");
+        boolean matched = false;
+        for (var match : matches) {
+            if (match.get("id").asLong() == lost.getId()) matched = true;
         }
         assertTrue(matched);
     }
@@ -126,6 +156,10 @@ class LostItemControllerTests {
     }
 
     private FoundItem createFoundItem(User finder, Instant foundAt) {
+        return createFoundItem(finder, foundAt, FoundItemStatus.OPEN);
+    }
+
+    private FoundItem createFoundItem(User finder, Instant foundAt, FoundItemStatus status) {
         var item = new FoundItem();
         item.setFinder(finder);
         item.setItemCode("CF-" + Long.toString(System.nanoTime(), 36).toUpperCase());
@@ -135,8 +169,9 @@ class LostItemControllerTests {
         item.setPrimaryColor("BLACK");
         item.setPublicSummary("Black ACME laptop");
         item.setOriginalImageUrl("private-image.jpg");
-        item.setCustodyHolder(CustodyHolder.FINDER);
-        item.setStatus(FoundItemStatus.OPEN);
+        item.setCustodyHolder(status == FoundItemStatus.IN_STAFF_CUSTODY
+                ? CustodyHolder.SECURITY_DESK : CustodyHolder.FINDER);
+        item.setStatus(status);
         item.setFoundLocation("Library");
         item.setFoundAt(foundAt);
         return foundItems.saveAndFlush(item);

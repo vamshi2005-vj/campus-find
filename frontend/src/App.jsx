@@ -23,6 +23,7 @@ function App() {
   const [profile, setProfile] = useState(JSON.parse(localStorage.getItem('campusfind-user') || 'null'))
   const [page, setPage] = useState('found')
   const [foundItems, setFoundItems] = useState([])
+  const [foundMatches, setFoundMatches] = useState([])
   const [lostMatches, setLostMatches] = useState([])
   const [notice, setNotice] = useState('')
   const [authMode, setAuthMode] = useState('login')
@@ -241,9 +242,13 @@ function App() {
     else form.delete('foundAt')
     try {
       const item = await api('/api/found-items', { method: 'POST', headers: headers(), body: form })
+      const matches = item.status === 'OPEN'
+        ? (await api(`/api/found-items/${item.id}`)).matches || []
+        : []
+      setFoundMatches(matches)
       setNotice(item.status === 'PENDING_DROP_OFF'
         ? 'Found item is waiting for staff drop-off before appearing in the feed.'
-        : 'Found item reported and will appear in the feed shortly.')
+        : `Found item reported. ${matches.length} potential lost reports matched.`)
       formElement.reset()
       loadFound()
       setPage('found')
@@ -389,6 +394,13 @@ function App() {
               <input value={searchTerm} placeholder="Search items..." onChange={(event) => setSearchTerm(event.target.value)} />
               <button onClick={loadFound}>Refresh</button>
             </div>
+            {foundMatches.length > 0 && <div className="item-grid matches">
+              {foundMatches.map(match => <article className="item-card" key={match.id}>
+                <span className="score">{match.score}% match</span><h3>Potential lost report</h3>
+                <p>{match.summary || 'No description available.'}</p>
+                <div className="meta"><span>{match.category}</span><span>{match.lostLocation}</span></div>
+              </article>)}
+            </div>}
             <div className="item-grid">
               {foundItems.filter(item => `${item.publicSummary || ''} ${item.category} ${item.brand} ${item.subtype} ${item.foundLocation}`
                 .toLowerCase().includes(searchTerm.toLowerCase())).map(item => (

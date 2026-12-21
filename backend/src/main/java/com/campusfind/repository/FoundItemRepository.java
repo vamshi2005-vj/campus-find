@@ -15,7 +15,8 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
     Page<FoundItem> findByCategoryAndStatus(ItemCategory category, FoundItemStatus status, Pageable pageable);
     @Query("""
         select f from FoundItem f
-        where f.status = com.campusfind.entity.FoundItemStatus.OPEN
+        where f.status in (com.campusfind.entity.FoundItemStatus.OPEN,
+                           com.campusfind.entity.FoundItemStatus.IN_STAFF_CUSTODY)
           and (:category is null or f.category = :category)
           and (:location is null or lower(f.foundLocation) like lower(concat('%', :location, '%')))
           and (:search is null or lower(f.publicSummary) like lower(concat('%', :search, '%'))
@@ -26,5 +27,5 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
                                  @Param("location") String location,
                                  @Param("search") String search,
                                  Pageable pageable);
-    List<FoundItem> findByStatusAndCategory(FoundItemStatus status, ItemCategory category);
+    List<FoundItem> findByStatusInAndCategory(List<FoundItemStatus> statuses, ItemCategory category);
 }
