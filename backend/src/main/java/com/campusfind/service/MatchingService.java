@@ -7,8 +7,6 @@ import com.campusfind.repository.FoundItemRepository;
 import com.campusfind.repository.LostItemRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 
@@ -22,8 +20,7 @@ public class MatchingService {
     }
 
     public List<LostMatchResponse> matchesForFound(FoundItem found) {
-        return lostItems.findByStatusAndCategoryAndLostAtAfter(LostItemStatus.OPEN, found.getCategory(),
-                        Instant.now().minus(14, ChronoUnit.DAYS)).stream()
+        return lostItems.findByStatusAndCategory(LostItemStatus.OPEN, found.getCategory()).stream()
                 .map(lost -> new LostMatchResponse(lost.getId(), score(lost, found),
                         lost.getCleanSummary(), lost.getCategory(), lost.getLostLocation(), lost.getLostAt()))
                 .filter(match -> match.score() > 0)
@@ -33,8 +30,7 @@ public class MatchingService {
     }
 
     public List<MatchResponse> matchesForLost(LostItem lost) {
-        var candidates = foundItems.findByStatusAndCategoryAndFoundAtAfter(
-                FoundItemStatus.OPEN, lost.getCategory(), Instant.now().minus(14, ChronoUnit.DAYS));
+        var candidates = foundItems.findByStatusAndCategory(FoundItemStatus.OPEN, lost.getCategory());
         return candidates.stream()
                 .map(found -> new MatchResponse(found.getId(), found.getItemCode(), score(lost, found),
                         found.getPublicSummary(), found.getBlurredImageUrl(),

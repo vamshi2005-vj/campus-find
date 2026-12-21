@@ -6,7 +6,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,5 +26,5 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
                                  @Param("location") String location,
                                  @Param("search") String search,
                                  Pageable pageable);
-    List<FoundItem> findByStatusAndCategoryAndFoundAtAfter(FoundItemStatus status, ItemCategory category, Instant foundAt);
+    List<FoundItem> findByStatusAndCategory(FoundItemStatus status, ItemCategory category);
 }

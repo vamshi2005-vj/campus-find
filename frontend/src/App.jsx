@@ -240,8 +240,10 @@ function App() {
     if (foundAt) form.set('foundAt', new Date(foundAt).toISOString())
     else form.delete('foundAt')
     try {
-      await api('/api/found-items', { method: 'POST', headers: headers(), body: form })
-      setNotice('Found item reported. AI enrichment is in progress.')
+      const item = await api('/api/found-items', { method: 'POST', headers: headers(), body: form })
+      setNotice(item.status === 'PENDING_DROP_OFF'
+        ? 'Found item is waiting for staff drop-off before appearing in the feed.'
+        : 'Found item reported and will appear in the feed shortly.')
       formElement.reset()
       loadFound()
       setPage('found')
@@ -360,7 +362,7 @@ function App() {
       <aside>
         <div className="side-brand"><div className="brand-mark">CF</div><strong>CampusFind</strong></div>
         <nav>
-          <button className={page === 'found' ? 'active' : ''} onClick={() => setPage('found')}>Found items</button>
+          <button className={page === 'found' ? 'active' : ''} onClick={() => { setPage('found'); void loadFound() }}>Found items</button>
           <button className={page === 'report-found' ? 'active' : ''} onClick={() => setPage('report-found')}>Report found</button>
           <button className={page === 'report-lost' ? 'active' : ''} onClick={() => setPage('report-lost')}>Report lost</button>
           <button className={page === 'profile' ? 'active' : ''} onClick={() => setPage('profile')}>My profile</button>

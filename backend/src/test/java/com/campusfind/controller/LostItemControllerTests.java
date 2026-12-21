@@ -1,13 +1,19 @@
 package com.campusfind.controller;
 
 import com.campusfind.config.JwtService;
+import com.campusfind.dto.FoundItemDtos.LostItemRequest;
+import com.campusfind.entity.CustodyHolder;
+import com.campusfind.entity.FoundItem;
+import com.campusfind.entity.FoundItemStatus;
 import com.campusfind.entity.ItemCategory;
 import com.campusfind.entity.LostItem;
 import com.campusfind.entity.LostItemStatus;
 import com.campusfind.entity.User;
 import com.campusfind.entity.UserRole;
+import com.campusfind.repository.FoundItemRepository;
 import com.campusfind.repository.LostItemRepository;
 import com.campusfind.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,8 +24,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class LostItemControllerTests {
@@ -27,8 +35,10 @@ class LostItemControllerTests {
     private int port;
 
     @Autowired private UserRepository users;
+    @Autowired private FoundItemRepository foundItems;
     @Autowired private LostItemRepository lostItems;
     @Autowired private JwtService jwtService;
+    @Autowired private ObjectMapper objectMapper;
 
     @Test
     void ownerCanMarkOpenLostReportAsFound() throws Exception {
@@ -53,6 +63,45 @@ class LostItemControllerTests {
         assertEquals(LostItemStatus.OPEN, lostItems.findById(item.getId()).orElseThrow().getStatus());
     }
 
+    @Test
+    void publicFeedShowsOpenFoundItemsToOtherAccounts() throws Exception {
+        var finder = createUser("finder");
+        var found = createFoundItem(finder, Instant.now());
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/found-items?size=20"))
+                .GET()
+                .build();
+
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        var content = objectMapper.readTree(response.body()).get("content");
+        boolean visible = false;
+        for (var item : content) {
+            if (item.get("id").asLong() == found.getId()) visible = true;
+        }
+        assertTrue(visible);
+    }
+
+    @Test
+    void lostReportMatchesAnOpenFoundItemFromAnotherAccountEvenWhenOlderThanTwoWeeks() throws Exception {
+        var finder = createUser("finder");
+        var lostOwner = createUser("lost");
+        var itemTime = Instant.now().minus(30, ChronoUnit.DAYS);
+        var found = createFoundItem(finder, itemTime);
+        var lostRequest = new LostItemRequest(ItemCategory.ELECTRONICS, "LAPTOP", "ACME", "BLACK",
+                "Black laptop", "Library", itemTime);
+        var response = reportLost(lostOwner, lostRequest);
+
+        assertEquals(200, response.statusCode());
+        var matches = objectMapper.readTree(response.body()).get("matches");
+        boolean matched = false;
+        for (var match : matches) {
+            if (match.get("itemCode").asText().equals(found.getItemCode())) matched = true;
+        }
+        assertTrue(matched);
+    }
+
     private User createUser(String prefix) {
         var user = new User();
         user.setFullName("Lost Item Test");
@@ -74,6 +123,34 @@ class LostItemControllerTests {
         item.setLostAt(Instant.now());
         item.setStatus(LostItemStatus.OPEN);
         return lostItems.saveAndFlush(item);
+    }
+
+    private FoundItem createFoundItem(User finder, Instant foundAt) {
+        var item = new FoundItem();
+        item.setFinder(finder);
+        item.setItemCode("CF-" + Long.toString(System.nanoTime(), 36).toUpperCase());
+        item.setCategory(ItemCategory.ELECTRONICS);
+        item.setSubtype("LAPTOP");
+        item.setBrand("ACME");
+        item.setPrimaryColor("BLACK");
+        item.setPublicSummary("Black ACME laptop");
+        item.setOriginalImageUrl("private-image.jpg");
+        item.setCustodyHolder(CustodyHolder.FINDER);
+        item.setStatus(FoundItemStatus.OPEN);
+        item.setFoundLocation("Library");
+        item.setFoundAt(foundAt);
+        return foundItems.saveAndFlush(item);
+    }
+
+    private HttpResponse<String> reportLost(User owner, LostItemRequest lostRequest) throws Exception {
+        var token = jwtService.generateToken(owner.getEmail(), owner.getRole().name());
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/lost-items"))
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(lostRequest)))
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> markFound(User user, Long itemId) throws Exception {

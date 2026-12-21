@@ -41,6 +41,23 @@ class AiPrivacyTests {
     }
 
     @Test
+    void aiEnrichmentKeepsUserSelectedCategoryAndDetails() {
+        ObjectProvider<ChatClient> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(null);
+        var service = new AiExtractionService(provider);
+        var aiResult = new AiExtractionService.Extraction(ItemCategory.WALLET, "tablet", "OtherBrand",
+                "red", "AI summary", "AI private details", null);
+
+        var extraction = service.preferUserSuppliedValues(aiResult, ItemCategory.ELECTRONICS,
+                "laptop", "ACME", "black", null, null);
+
+        assertEquals(ItemCategory.ELECTRONICS, extraction.category());
+        assertEquals("laptop", extraction.subtype());
+        assertEquals("ACME", extraction.brand());
+        assertEquals("black", extraction.primaryColor());
+    }
+
+    @Test
     void userJsonDoesNotExposePasswordHash() throws Exception {
         var user = new User();
         user.setFullName("Campus Student");

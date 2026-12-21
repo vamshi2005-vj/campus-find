@@ -37,7 +37,8 @@ public class AiExtractionService {
                                 Public summary must contain only generic visible item attributes and MUST NOT
                                 reveal finder notes, serial numbers, names, roll numbers, contents, unique marks,
                                 or ownership-verification clues. Put identifying clues in privateDetails.
-                                Use UNKNOWN for uncertain attributes.                                 For an ID card or certificate, extract
+                                Use UNKNOWN for uncertain attributes.
+                                For an ID card or certificate, extract
                                 a visible document or card number if confidently readable.
                                 Finder notes: {notes}
                                 User-supplied document-number hint: {rollHint}
@@ -48,22 +49,27 @@ public class AiExtractionService {
                     .call()
                     .entity(Extraction.class);
             if (result == null) throw new IllegalStateException("AI returned no extraction");
-            ItemCategory resolvedCategory = result.category() == null
-                    ? category == null ? ItemCategory.OTHER : category : result.category();
-            String summary = nonBlank(result.publicSummary(),
-                    safePublicSummary(category, subtype, brand, primaryColor));
-            if (containsPrivateText(summary, notes) || containsPrivateText(summary, rollHint)) {
-                summary = safePublicSummary(category, subtype, brand, primaryColor);
-            }
-            return new Extraction(resolvedCategory, nonBlank(result.subtype(), subtype),
-                    nonBlank(result.brand(), brand), nonBlank(result.primaryColor(), primaryColor), summary,
-                    nonBlank(result.privateDetails(), notes),
-                    supportsRollNumber(category) || supportsRollNumber(resolvedCategory)
-                            ? nonBlank(result.detectedRollNumber(), rollHint) : null);
+            return preferUserSuppliedValues(result, category, subtype, brand, primaryColor, notes, rollHint);
         } catch (RuntimeException exception) {
             log.warn("AI enrichment unavailable; using safe extraction defaults: {}", exception.getMessage());
             return fallback(category, subtype, brand, primaryColor, notes, rollHint);
         }
+    }
+
+    Extraction preferUserSuppliedValues(Extraction result, ItemCategory category, String subtype, String brand,
+                                        String primaryColor, String notes, String rollHint) {
+        ItemCategory resolvedCategory = category != null ? category
+                : result.category() == null ? ItemCategory.OTHER : result.category();
+        String summary = nonBlank(result.publicSummary(),
+                safePublicSummary(category, subtype, brand, primaryColor));
+        if (containsPrivateText(summary, notes) || containsPrivateText(summary, rollHint)) {
+            summary = safePublicSummary(category, subtype, brand, primaryColor);
+        }
+        return new Extraction(resolvedCategory, nonBlank(subtype, result.subtype()),
+                nonBlank(brand, result.brand()), nonBlank(primaryColor, result.primaryColor()), summary,
+                nonBlank(result.privateDetails(), notes),
+                supportsRollNumber(category) || supportsRollNumber(resolvedCategory)
+                        ? nonBlank(result.detectedRollNumber(), rollHint) : null);
     }
 
     private Extraction fallback(ItemCategory category, String subtype, String brand, String color,
