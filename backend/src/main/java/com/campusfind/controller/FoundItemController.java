@@ -56,10 +56,10 @@ public class FoundItemController {
     @GetMapping("/{id}")
     public FoundItemDetail get(@PathVariable Long id) {
         var item = foundItems.get(id);
-        return new FoundItemDetail(item.getId(), item.getItemCode(), item.getCategory(), item.getSubtype(),
-                item.getBrand(), item.getPrimaryColor(), item.getPublicSummary(),
-                item.getBlurredImageUrl() == null ? null : "/api/found-items/" + item.getId() + "/blurred-image",
-                item.getCustodyHolder(), item.getStatus(), item.getFoundLocation(), item.getFoundAt(),
+        var publicItem = foundItems.toPublic(item);
+        return new FoundItemDetail(publicItem.id(), publicItem.itemCode(), publicItem.category(), publicItem.subtype(),
+                publicItem.brand(), publicItem.primaryColor(), publicItem.publicSummary(), publicItem.blurredImageUrl(),
+                publicItem.custodyHolder(), publicItem.status(), publicItem.foundLocation(), publicItem.foundAt(),
                 matching.matchesForFound(item));
     }
 

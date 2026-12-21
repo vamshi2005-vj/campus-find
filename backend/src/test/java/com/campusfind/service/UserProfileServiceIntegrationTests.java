@@ -29,6 +29,7 @@ class UserProfileServiceIntegrationTests {
         var owner = users.save(user("owner@example.edu"));
         var otherUser = users.save(user("other@example.edu"));
         var foundEntity = foundItem(owner, "CF-1234", Instant.parse("2026-01-02T00:00:00Z"));
+        foundEntity.setPublicSummary("Blue wallet");
         ReflectionTestUtils.setField(foundEntity, "createdAt", null);
         var found = foundItems.save(foundEntity);
         foundItems.save(foundItem(otherUser, "CF-5678", Instant.parse("2026-01-03T00:00:00Z")));
@@ -51,6 +52,7 @@ class UserProfileServiceIntegrationTests {
         assertEquals("CLAIM", result.history().getFirst().type());
         assertEquals("CF-1234", result.history().getFirst().itemCode());
         assertEquals("FOUND_REPORT", result.history().get(1).type());
+        assertEquals("Blue wallet", result.history().get(1).itemLabel());
         assertEquals("LOST_REPORT", result.history().get(2).type());
     }
 

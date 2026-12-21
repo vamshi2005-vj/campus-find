@@ -2,6 +2,7 @@ package com.campusfind.service;
 
 import com.campusfind.dto.UserProfileDtos.Activity;
 import com.campusfind.dto.UserProfileDtos.ProfileResponse;
+import com.campusfind.entity.FoundItem;
 import com.campusfind.entity.User;
 import com.campusfind.repository.ClaimRepository;
 import com.campusfind.repository.FoundItemRepository;
@@ -30,16 +31,16 @@ public class UserProfileService {
     public ProfileResponse getProfile(User user) {
         var history = new ArrayList<Activity>();
         foundItems.findByFinderOrderByCreatedAtDesc(user).forEach(item ->
-                history.add(new Activity(item.getId(), "FOUND_REPORT", item.getItemCode(),
+                history.add(new Activity(item.getId(), "FOUND_REPORT", item.getItemCode(), foundLabel(item),
                         item.getCategory().name(), item.getStatus().name(), item.getFoundLocation(),
                         occurredAt(item.getCreatedAt(), item.getFoundAt()))));
         lostItems.findByOwnerOrderByCreatedAtDesc(user).forEach(item ->
-                history.add(new Activity(item.getId(), "LOST_REPORT", null,
+                history.add(new Activity(item.getId(), "LOST_REPORT", null, item.getDescription(),
                         item.getCategory().name(), item.getStatus().name(), item.getLostLocation(),
                         occurredAt(item.getCreatedAt(), item.getLostAt()))));
         claims.findByClaimantOrderByCreatedAtDesc(user).forEach(claim -> {
             var item = claim.getFoundItem();
-            history.add(new Activity(claim.getId(), "CLAIM", item.getItemCode(),
+            history.add(new Activity(claim.getId(), "CLAIM", item.getItemCode(), foundLabel(item),
                     item.getCategory().name(), claim.getStatus().name(), item.getFoundLocation(),
                     occurredAt(claim.getCreatedAt(), item.getFoundAt())));
         });
@@ -52,5 +53,12 @@ public class UserProfileService {
 
     private static Instant occurredAt(Instant createdAt, Instant fallback) {
         return createdAt == null ? fallback : createdAt;
+    }
+
+    private static String foundLabel(FoundItem item) {
+        var summary = item.getPublicSummary();
+        return summary == null || summary.isBlank()
+                ? item.getBrand() + " " + item.getSubtype()
+                : summary;
     }
 }

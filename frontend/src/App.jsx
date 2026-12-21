@@ -524,9 +524,14 @@ function ProfilePage({ api, headers, setNotice }) {
     setUpdatingLostReportId(id)
     try {
       await api(`/api/lost-items/${id}/found`, { method: 'PATCH', headers: headers() })
+      setProfileData(current => ({
+        ...current,
+        history: current.history.map(activity =>
+          activity.type === 'LOST_REPORT' && activity.id === id
+            ? { ...activity, status: 'FOUND' }
+            : activity),
+      }))
       setNotice('Lost report marked as found.')
-      setLoading(true)
-      setRefreshKey(key => key + 1)
     } catch (requestError) {
       setNotice(requestError.message)
     } finally {
@@ -572,7 +577,10 @@ function ProfilePage({ api, headers, setNotice }) {
               <article className="history-entry" key={`${activity.type}-${activity.id}`}>
                 <div>
                   <span className="activity-type">{displayLabel(activity.type)}</span>
-                  <h3>{activity.itemCode ? `${activity.type === 'CLAIM' ? 'Claim for' : 'Item'} ${activity.itemCode}` : 'Lost item report'}</h3>
+                  <h3>{activity.itemLabel || (activity.itemCode
+                    ? `${activity.type === 'CLAIM' ? 'Claim for' : 'Item'} ${activity.itemCode}`
+                    : 'Lost item report')}</h3>
+                  {activity.itemCode && activity.itemLabel && <p className="history-entry-code">Code: {activity.itemCode}</p>}
                   <p>{displayLabel(activity.category)} · {activity.location}</p>
                   <time dateTime={activity.occurredAt}>{new Date(activity.occurredAt).toLocaleString()}</time>
                   {activity.type === 'LOST_REPORT' && activity.status === 'OPEN' && (

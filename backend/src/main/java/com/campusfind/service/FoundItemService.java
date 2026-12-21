@@ -46,7 +46,9 @@ public class FoundItemService {
         item.setDropOffDeadline(item.getStatus() == FoundItemStatus.PENDING_DROP_OFF ? Instant.now().plusSeconds(48*60*60) : null);
         boolean isIdBased = category == ItemCategory.ID_CARD || category == ItemCategory.CERTIFICATE;
         item.setOriginalImageUrl(imagePrivacy.saveOriginal(image, itemCode));
-        item.setBlurredImageUrl(isIdBased ? null : imagePrivacy.createBlurredPreview(item.getOriginalImageUrl(), itemCode));
+        item.setBlurredImageUrl(isIdBased
+                ? imagePrivacy.createDocumentPreview(item.getOriginalImageUrl(), itemCode)
+                : imagePrivacy.createBlurredPreview(item.getOriginalImageUrl(), itemCode));
         foundItems.save(item);
         var log = new CustodyLog();
         log.setFoundItem(item); log.setFromHolder(CustodyHolder.NONE); log.setToHolder(item.getCustodyHolder());
@@ -74,6 +76,11 @@ public class FoundItemService {
     public FoundItem get(Long id) { return foundItems.findById(id).orElseThrow(() -> new IllegalArgumentException("Found item not found")); }
 
     public PublicFoundItem toPublic(FoundItem item) {
+        if ((item.getCategory() == ItemCategory.ID_CARD || item.getCategory() == ItemCategory.CERTIFICATE) &&
+                item.getBlurredImageUrl() == null) {
+            item.setBlurredImageUrl(imagePrivacy.createDocumentPreview(item.getOriginalImageUrl(), item.getItemCode()));
+            foundItems.save(item);
+        }
         return new PublicFoundItem(item.getId(), item.getItemCode(), item.getCategory(), item.getSubtype(),
                 item.getBrand(), item.getPrimaryColor(), item.getPublicSummary(),
                 item.getBlurredImageUrl() == null ? null : "/api/found-items/" + item.getId() + "/blurred-image",
@@ -82,6 +89,7 @@ public class FoundItemService {
 
     public String blurredImagePath(Long id) {
         FoundItem item = get(id);
+        if (item.getBlurredImageUrl() == null) toPublic(item);
         if (item.getBlurredImageUrl() == null) throw new IllegalArgumentException("Preview image is not available");
         return item.getBlurredImageUrl();
     }

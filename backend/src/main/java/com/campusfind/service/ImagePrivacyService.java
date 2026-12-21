@@ -36,12 +36,21 @@ public class ImagePrivacyService {
     }
 
     public String createBlurredPreview(String originalPath, String itemCode) {
+        return createPreview(originalPath, itemCode, 24);
+    }
+
+    public String createDocumentPreview(String originalPath, String itemCode) {
+        return createPreview(originalPath, itemCode, 64);
+    }
+
+    private String createPreview(String originalPath, String itemCode, int pixelationFactor) {
         try {
             BufferedImage image = ImageIO.read(Paths.get(originalPath).toFile());
             if (image == null) return null;
             int width = Math.min(image.getWidth(), 900);
             int height = Math.max(1, (int) (image.getHeight() * ((double) width / image.getWidth())));
-            BufferedImage thumbnail = new BufferedImage(Math.max(1, width / 24), Math.max(1, height / 24), BufferedImage.TYPE_INT_RGB);
+            BufferedImage thumbnail = new BufferedImage(Math.max(1, width / pixelationFactor),
+                    Math.max(1, height / pixelationFactor), BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = thumbnail.createGraphics();
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             graphics.drawImage(image, 0, 0, thumbnail.getWidth(), thumbnail.getHeight(), null);
