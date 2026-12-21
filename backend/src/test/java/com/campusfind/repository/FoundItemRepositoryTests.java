@@ -18,7 +18,7 @@ class FoundItemRepositoryTests {
     @Autowired private UserRepository users;
 
     @Test
-    void publicSearchIncludesOpenAndStaffReceivedItemsAndSupportsOptionalFilters() {
+    void publicSearchIncludesAvailableFoundItemsAndSupportsOptionalFilters() {
         var finder = new User();
         finder.setFullName("Finder");
         finder.setEmail("finder@example.edu");
@@ -30,12 +30,13 @@ class FoundItemRepositoryTests {
         foundItems.save(item(finder, "CF-1236", FoundItemStatus.OPEN, "Student Center"));
         foundItems.save(item(finder, "CF-1237", FoundItemStatus.IN_STAFF_CUSTODY, "Engineering Library"));
         foundItems.save(item(finder, "CF-1238", FoundItemStatus.PENDING_DROP_OFF, "Engineering Library"));
+        foundItems.save(item(finder, "CF-1239", FoundItemStatus.RETURNED, "Engineering Library"));
 
         var page = foundItems.searchPublic(ItemCategory.WALLET, "library", "blue", PageRequest.of(0, 20));
 
-        assertEquals(2, page.getTotalElements());
+        assertEquals(3, page.getTotalElements());
         assertTrue(page.getContent().stream().map(FoundItem::getItemCode)
-                .toList().containsAll(java.util.List.of("CF-1234", "CF-1237")));
+                .toList().containsAll(java.util.List.of("CF-1234", "CF-1237", "CF-1238")));
     }
 
     private FoundItem item(User finder, String itemCode, FoundItemStatus status, String location) {

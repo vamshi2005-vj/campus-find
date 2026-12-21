@@ -68,6 +68,7 @@ class LostItemControllerTests {
         var finder = createUser("finder");
         var found = createFoundItem(finder, Instant.now());
         var staffReceived = createFoundItem(finder, Instant.now(), FoundItemStatus.IN_STAFF_CUSTODY);
+        var pendingDropOff = createFoundItem(finder, Instant.now(), FoundItemStatus.PENDING_DROP_OFF);
         var request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/found-items?size=20"))
                 .GET()
@@ -79,12 +80,15 @@ class LostItemControllerTests {
         var content = objectMapper.readTree(response.body()).get("content");
         boolean visible = false;
         boolean staffReceivedVisible = false;
+        boolean pendingDropOffVisible = false;
         for (var item : content) {
             if (item.get("id").asLong() == found.getId()) visible = true;
             if (item.get("id").asLong() == staffReceived.getId()) staffReceivedVisible = true;
+            if (item.get("id").asLong() == pendingDropOff.getId()) pendingDropOffVisible = true;
         }
         assertTrue(visible);
         assertTrue(staffReceivedVisible);
+        assertTrue(pendingDropOffVisible);
     }
 
     @Test
@@ -94,6 +98,7 @@ class LostItemControllerTests {
         var itemTime = Instant.now().minus(30, ChronoUnit.DAYS);
         var found = createFoundItem(finder, itemTime);
         var staffReceived = createFoundItem(finder, itemTime, FoundItemStatus.IN_STAFF_CUSTODY);
+        var pendingDropOff = createFoundItem(finder, itemTime, FoundItemStatus.PENDING_DROP_OFF);
         var lostRequest = new LostItemRequest(ItemCategory.ELECTRONICS, "LAPTOP", "ACME", "BLACK",
                 "Black laptop", "Library", itemTime);
         var response = reportLost(lostOwner, lostRequest);
@@ -102,12 +107,15 @@ class LostItemControllerTests {
         var matches = objectMapper.readTree(response.body()).get("matches");
         boolean matched = false;
         boolean staffReceivedMatched = false;
+        boolean pendingDropOffMatched = false;
         for (var match : matches) {
             if (match.get("itemCode").asText().equals(found.getItemCode())) matched = true;
             if (match.get("itemCode").asText().equals(staffReceived.getItemCode())) staffReceivedMatched = true;
+            if (match.get("itemCode").asText().equals(pendingDropOff.getItemCode())) pendingDropOffMatched = true;
         }
         assertTrue(matched);
         assertTrue(staffReceivedMatched);
+        assertTrue(pendingDropOffMatched);
     }
 
     @Test
@@ -115,7 +123,7 @@ class LostItemControllerTests {
         var finder = createUser("finder");
         var lostOwner = createUser("lost");
         var lost = createLostItem(lostOwner);
-        var found = createFoundItem(finder, Instant.now());
+        var found = createFoundItem(finder, Instant.now(), FoundItemStatus.PENDING_DROP_OFF);
         var request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/found-items/" + found.getId()))
                 .GET()
@@ -169,7 +177,8 @@ class LostItemControllerTests {
         item.setPrimaryColor("BLACK");
         item.setPublicSummary("Black ACME laptop");
         item.setOriginalImageUrl("private-image.jpg");
-        item.setCustodyHolder(status == FoundItemStatus.IN_STAFF_CUSTODY
+        item.setCustodyHolder(status == FoundItemStatus.IN_STAFF_CUSTODY ||
+                status == FoundItemStatus.PENDING_DROP_OFF
                 ? CustodyHolder.SECURITY_DESK : CustodyHolder.FINDER);
         item.setStatus(status);
         item.setFoundLocation("Library");

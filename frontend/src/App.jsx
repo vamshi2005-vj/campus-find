@@ -237,21 +237,24 @@ function App() {
     event.preventDefault()
     const formElement = event.currentTarget
     const form = new FormData(formElement)
+    setFoundMatches([])
     const foundAt = form.get('foundAt')
     if (foundAt) form.set('foundAt', new Date(foundAt).toISOString())
     else form.delete('foundAt')
     try {
       const item = await api('/api/found-items', { method: 'POST', headers: headers(), body: form })
-      const matches = item.status === 'OPEN'
-        ? (await api(`/api/found-items/${item.id}`)).matches || []
-        : []
-      setFoundMatches(matches)
-      setNotice(item.status === 'PENDING_DROP_OFF'
-        ? 'Found item is waiting for staff drop-off before appearing in the feed.'
-        : `Found item reported. ${matches.length} potential lost reports matched.`)
       formElement.reset()
       loadFound()
       setPage('found')
+      try {
+        const matches = (await api(`/api/found-items/${item.id}`)).matches || []
+        setFoundMatches(matches)
+        setNotice(item.status === 'PENDING_DROP_OFF'
+          ? `Found item is listed. ${matches.length} potential lost reports matched. Claims are available after staff receipt.`
+          : `Found item reported. ${matches.length} potential lost reports matched.`)
+      } catch (error) {
+        setNotice(`Found item reported, but potential matches could not be loaded: ${error.message}`)
+      }
     } catch (error) { setNotice(error.message) }
   }
 
@@ -408,11 +411,15 @@ function App() {
                   {item.blurredImageUrl
                     ? <img className="item-preview" src={`${API}${item.blurredImageUrl}`} alt="Blurred found-item preview" />
                     : <div className="item-preview">No preview</div>}
-                  <span className="status">{item.status}</span>
+                  <span className="status">
+                    {item.status === 'PENDING_DROP_OFF' ? 'Awaiting staff receipt' : item.status}
+                  </span>
                   <h3>{item.brand} {item.subtype}</h3>
                   <p>{item.publicSummary || 'Public description pending AI review.'}</p>
                   <div className="meta"><span>{item.category}</span><span>{item.foundLocation}</span></div>
-                  <button className="claim-button" onClick={() => startClaim(item)}>This might be mine</button>
+                  {item.status === 'PENDING_DROP_OFF'
+                    ? <button className="claim-button" disabled>Available to claim after staff receipt</button>
+                    : <button className="claim-button" onClick={() => startClaim(item)}>This might be mine</button>}
                 </article>
               ))}
               {foundItems.length === 0 && <div className="empty">No found items yet.</div>}

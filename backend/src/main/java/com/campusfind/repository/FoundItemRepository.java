@@ -16,7 +16,8 @@ public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
     @Query("""
         select f from FoundItem f
         where f.status in (com.campusfind.entity.FoundItemStatus.OPEN,
-                           com.campusfind.entity.FoundItemStatus.IN_STAFF_CUSTODY)
+                           com.campusfind.entity.FoundItemStatus.IN_STAFF_CUSTODY,
+                           com.campusfind.entity.FoundItemStatus.PENDING_DROP_OFF)
           and (:category is null or f.category = :category)
           and (:location is null or lower(f.foundLocation) like lower(concat('%', :location, '%')))
           and (:search is null or lower(f.publicSummary) like lower(concat('%', :search, '%'))
