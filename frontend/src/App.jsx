@@ -315,7 +315,7 @@ function App() {
             </h2>
             {authMode === 'register-verify' && <form onSubmit={verifyRegistrationOtp}>
               <p className="auth-hint">Enter the 6-digit verification code sent to your email.</p>
-              <label>Email verification code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
+              <label>Email verification code<input name="otp" autoComplete="off" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <button className="primary" type="submit">Verify email and create account</button>
             </form>}
             {authMode === 'login-otp-request' && <form onSubmit={requestLoginOtp}>
@@ -324,7 +324,7 @@ function App() {
             </form>}
             {authMode === 'login-otp-verify' && <form onSubmit={verifyLoginOtp}>
               <p className="auth-hint">Enter the 6-digit code sent to your email.</p>
-              <label>Email code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
+              <label>Email code<input name="otp" autoComplete="off" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <button className="primary" type="submit">Verify and sign in</button>
             </form>}
             {authMode === 'forgot-password' && <form onSubmit={requestPasswordReset}>
@@ -333,7 +333,7 @@ function App() {
             </form>}
             {authMode === 'reset-password' && <form onSubmit={resetPassword}>
               <p className="auth-hint">Enter the reset code sent to your email.</p>
-              <label>Reset code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
+              <label>Reset code<input name="otp" autoComplete="off" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required /></label>
               <label>New password<input name="newPassword" type="password" minLength="8" maxLength="128" required /></label>
               <button className="primary" type="submit">Set new password</button>
             </form>}
