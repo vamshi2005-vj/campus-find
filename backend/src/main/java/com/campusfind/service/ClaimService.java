@@ -36,7 +36,9 @@ public class ClaimService {
 
     @Transactional
     public Claim create(FoundItem item, User claimant) {
-        if (item.getStatus() != FoundItemStatus.OPEN && item.getStatus() != FoundItemStatus.IN_STAFF_CUSTODY)
+        if (item.getStatus() != FoundItemStatus.OPEN &&
+                item.getStatus() != FoundItemStatus.IN_STAFF_CUSTODY &&
+                item.getStatus() != FoundItemStatus.PENDING_DROP_OFF)
             throw new IllegalArgumentException("This item is not available to claim");
         var existing=claims.findByFoundItemAndClaimant(item,claimant);
         if(existing.isPresent()) return existing.get();
@@ -99,12 +101,14 @@ public class ClaimService {
     public void complete(Claim claim, String otp, User actor) {
         if(claim.getStatus()!=ClaimStatus.APPROVED) throw new IllegalArgumentException("Claim is not approved");
         var item=claim.getFoundItem();
-        boolean authorized= item.getCustodyHolder()==CustodyHolder.FINDER
-                ? item.getFinder().getId().equals(actor.getId())
-                : item.getCustodyHolder()==CustodyHolder.SECURITY_DESK ||
-                  item.getCustodyHolder()==CustodyHolder.ADMIN_BLOCK
-                    ? actor.getRole()==UserRole.STAFF || actor.getRole()==UserRole.ADMIN
-                    : false;
+        boolean finderHasItem = item.getFinder().getId().equals(actor.getId()) &&
+                (item.getCustodyHolder() == CustodyHolder.FINDER ||
+                        item.getStatus() == FoundItemStatus.CLAIM_APPROVED &&
+                                item.getDropOffDeadline() != null);
+        boolean staffHasItem = (item.getCustodyHolder() == CustodyHolder.SECURITY_DESK ||
+                item.getCustodyHolder() == CustodyHolder.ADMIN_BLOCK) &&
+                (actor.getRole() == UserRole.STAFF || actor.getRole() == UserRole.ADMIN);
+        boolean authorized = finderHasItem || staffHasItem;
         if(!authorized) throw new IllegalArgumentException("Only the current custodian can complete handover");
         if(claim.getOtpExpiresAt()==null || Instant.now().isAfter(claim.getOtpExpiresAt())) {
             claim.setStatus(ClaimStatus.EXPIRED); claims.save(claim); throw new IllegalArgumentException("OTP expired");

@@ -250,7 +250,7 @@ function App() {
         const matches = (await api(`/api/found-items/${item.id}`)).matches || []
         setFoundMatches(matches)
         setNotice(item.status === 'PENDING_DROP_OFF'
-          ? `Found item is listed. ${matches.length} potential lost reports matched. Claims are available after staff receipt.`
+          ? `Found item is listed. ${matches.length} potential lost reports matched. Claimants can work with you while you hold it.`
           : `Found item reported. ${matches.length} potential lost reports matched.`)
       } catch (error) {
         setNotice(`Found item reported, but potential matches could not be loaded: ${error.message}`)
@@ -412,13 +412,15 @@ function App() {
                     ? <img className="item-preview" src={`${API}${item.blurredImageUrl}`} alt="Blurred found-item preview" />
                     : <div className="item-preview">No preview</div>}
                   <span className="status">
-                    {item.status === 'PENDING_DROP_OFF' ? 'Awaiting staff receipt' : item.status}
+                    {item.status === 'PENDING_DROP_OFF'
+                      ? 'Awaiting staff receipt'
+                      : item.status === 'CLAIM_APPROVED' ? 'Claim approved' : item.status}
                   </span>
                   <h3>{item.brand} {item.subtype}</h3>
                   <p>{item.publicSummary || 'Public description pending AI review.'}</p>
                   <div className="meta"><span>{item.category}</span><span>{item.foundLocation}</span></div>
-                  {item.status === 'PENDING_DROP_OFF'
-                    ? <button className="claim-button" disabled>Available to claim after staff receipt</button>
+                  {item.status === 'CLAIM_APPROVED'
+                    ? <button className="claim-button" disabled>Claim approved — handover pending</button>
                     : <button className="claim-button" onClick={() => startClaim(item)}>This might be mine</button>}
                 </article>
               ))}

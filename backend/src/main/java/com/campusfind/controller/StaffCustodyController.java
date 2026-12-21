@@ -24,7 +24,9 @@ public class StaffCustodyController {
     public List<FoundItem> list() {
         return foundItems.findAll().stream()
                 .filter(item->item.getStatus()==FoundItemStatus.PENDING_DROP_OFF ||
-                              item.getStatus()==FoundItemStatus.IN_STAFF_CUSTODY)
+                              item.getStatus()==FoundItemStatus.IN_STAFF_CUSTODY ||
+                              item.getStatus()==FoundItemStatus.CLAIM_APPROVED &&
+                                      item.getDropOffDeadline()!=null)
                 .toList();
     }
 
@@ -36,7 +38,10 @@ public class StaffCustodyController {
         if(destination!=CustodyHolder.SECURITY_DESK && destination!=CustodyHolder.ADMIN_BLOCK)
             throw new IllegalArgumentException("Invalid staff desk");
         var previous=item.getCustodyHolder();
-        item.setCustodyHolder(destination); item.setStatus(FoundItemStatus.IN_STAFF_CUSTODY);
+        item.setCustodyHolder(destination);
+        if(item.getStatus()!=FoundItemStatus.CLAIM_APPROVED)
+            item.setStatus(FoundItemStatus.IN_STAFF_CUSTODY);
+        item.setDropOffDeadline(null);
         foundItems.save(item);
         var log=new CustodyLog(); log.setFoundItem(item); log.setFromHolder(previous);
         log.setToHolder(destination); log.setActionType(CustodyAction.RECEIVED_AT_DESK);
