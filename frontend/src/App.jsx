@@ -35,6 +35,14 @@ function App() {
   const api = useCallback(async (path, options = {}) => {
     const response = await fetch(API + path, options)
     if (!response.ok) {
+      if (response.status === 401 && !path.startsWith('/api/auth/')) {
+        localStorage.removeItem('campusfind-token')
+        localStorage.removeItem('campusfind-user')
+        setToken(null)
+        setProfile(null)
+        setNotice('Your session expired. Please sign in again.')
+        throw new Error('Your session expired. Please sign in again.')
+      }
       const body = await response.text()
       let message = body
       try {

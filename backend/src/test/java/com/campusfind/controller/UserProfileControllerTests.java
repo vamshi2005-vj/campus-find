@@ -28,6 +28,17 @@ class UserProfileControllerTests {
     @Autowired private ObjectMapper objectMapper;
 
     @Test
+    void unauthenticatedProfileRequestReturnsUnauthorized() throws Exception {
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/users/me"))
+                .GET()
+                .build();
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(401, response.statusCode());
+    }
+
+    @Test
     void authenticatedProfileRequestReturnsOwnProfile() throws Exception {
         var user = new User();
         user.setFullName("Profile Test");
