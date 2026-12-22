@@ -42,4 +42,6 @@ Use **New → Blueprint** in Render and connect this repository. The root `Docke
 
 Create a MySQL-compatible database such as TiDB Cloud Starter. In Render, set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from its connection details, including the provider's required TLS options. Set `CLOUDINARY_URL` and `FRONTEND_ORIGINS` in the Render dashboard; use the exact deployed Render origin for `FRONTEND_ORIGINS`. The blueprint generates `JWT_SECRET`. Mail settings are included for email verification and password reset.
 
+The Render blueprint activates the `mysql` Spring profile so Hibernate uses the MySQL dialect. The database must still be reachable from the service, and `DB_URL` must use the JDBC format (`jdbc:mysql://...`).
+
 Render Free web services may sleep when idle and have an ephemeral filesystem. Cloudinary stores originals as authenticated assets and only the pixelated previews are public. Existing database records and local image files do not move automatically to new hosted services; migrate them separately before switching production traffic. Never commit production credentials.

@@ -7,6 +7,8 @@ services:
     dockerContext: .
     healthCheckPath: /api/found-items?size=1
     envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: mysql
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
